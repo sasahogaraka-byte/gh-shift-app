@@ -624,6 +624,78 @@
         showToast(`${name} さんを削除しました。`, 'info');
       };
 
+      // 約束事・希望休・公休設定をもとにシフトを自動作成する
+      const handleAutoGenerate = () => {
+        const nextSched = {};
+        const targetHolidayCount = currentMonthHolidayTarget;
+
+        staffList.forEach(st => {
+          const primaryHome = (st.homes && st.homes[0]) || 'hachimitsu';
+          const isFullTime = st.role === 'staff';
+          const isPartStaff = st.role === 'part_staff';
+          let assignedShifts = 0;
+          let offCount = 0;
+
+          calendarDays.forEach(({ day, dayOfWeek }) => {
+            const req = getRequest(st.id, day);
+            const wState = getWeekdayState(st, dayOfWeek);
+
+            if (req === '希' || req === '有') {
+              nextSched[`${st.id}_${day}_${primaryHome}`] = req;
+              if (req === '希') offCount++;
+              return;
+            }
+
+            if (isFullTime) {
+              if (offCount < targetHolidayCount && (wState === 'X' || (dayOfWeek === 0 && offCount < targetHolidayCount - 2))) {
+                nextSched[`${st.id}_${day}_${primaryHome}`] = '休';
+                offCount++;
+                return;
+              }
+              if (assignedShifts < (st.maxShiftsPerMonth || 22)) {
+                const sh = st.isShortTime ? '日' : (req && ['早', 'は遅', '遅', '日'].includes(req) ? req : (day % 3 === 0 ? '遅' : day % 2 === 0 ? 'は遅' : '早'));
+                nextSched[`${st.id}_${day}_${primaryHome}`] = sh;
+                assignedShifts++;
+              } else {
+                nextSched[`${st.id}_${day}_${primaryHome}`] = '休';
+                offCount++;
+              }
+              return;
+            }
+
+            if (isPartStaff) {
+              if (wState !== 'X' && assignedShifts < (st.maxShiftsPerMonth || 20)) {
+                nextSched[`${st.id}_${day}_${primaryHome}`] = '日';
+                assignedShifts++;
+              }
+              return;
+            }
+
+            const prevKey = `${st.id}_${day - 1}_${primaryHome}`;
+            if (day > 1 && isNightShift(nextSched[prevKey])) {
+              nextSched[`${st.id}_${day}_${primaryHome}`] = '明';
+              return;
+            }
+
+            const canNight = wState !== 'X' && (req === '◎' || req === '△' || req === '夜可' || dayOfWeek === 0 || dayOfWeek === 6);
+            if (canNight && assignedShifts < (st.maxShiftsPerMonth || 10)) {
+              const locForNight = st.homes.includes('pumpkin') && !st.homes.includes('kabocha') && !st.homes.includes('jagaimo') && !st.homes.includes('tamanegi')
+                ? 'pumpkin'
+                : (st.homes.find(h => h !== 'hachimitsu') || primaryHome);
+              const nightCode = locForNight === 'pumpkin' ? 'パ夜' : '夜';
+              nextSched[`${st.id}_${day}_${locForNight}`] = nightCode;
+              assignedShifts++;
+              if (day < daysInMonth) {
+                nextSched[`${st.id}_${day + 1}_${locForNight}`] = '明';
+              }
+            }
+          });
+        });
+
+        setSchedules(prev => ({ ...prev, [monthKey]: nextSched }));
+        showToast(`${year}年${month}月のシフトを自動作成しました。`, 'success');
+      };
+
       const renderLeaveManagement = () => {
         const fyMonths = fiscalYearMonths(leaveFiscalYear);
         const fullTimeStaff = staffList.filter(s => s.role === 'staff');
@@ -1557,6 +1629,9 @@
                 <button type="button" onClick={() => { setIsStaffOnlyView(true); setIsStaffPortalMode(true); setIsAdminUnlocked(false); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg font-bold cursor-pointer">スタッフ公開画面</button>
                 <button type="button" disabled={isSavingCloud} onClick={() => saveMasterToCloud('シフト', 'schedule')} className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer">
                   {isSavingCloud ? '保存中...' : 'シフトを保存する'}
+                </button>
+                <button type="button" onClick={handleAutoGenerate} className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg font-bold cursor-pointer">
+                  約束事から自動作成
                 </button>
                 <button type="button" disabled={isSyncingSheets} onClick={() => loadLatestData(false)} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">
                   {isSyncingSheets ? '読込中...' : '最新を再読込'}
