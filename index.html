@@ -59,12 +59,6 @@
     // ==========================================
     // 軽量インラインSVGアイコン
     // ==========================================
-    const SparklesIcon = ({ className = 'w-4 h-4' }) => (
-      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
-      </svg>
-    );
-
     const SettingsIcon = ({ className = 'w-4 h-4' }) => (
       <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <circle cx="12" cy="12" r="3" />
@@ -118,38 +112,51 @@
     };
 
     const INITIAL_STAFF = [
-      { id: 'st_1', name: 'おおで', role: 'staff', position: 'manager', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '早', 'は遅', '遅'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '管理者・全体統括' },
-      { id: 'st_2', name: 'えびな', role: 'staff', position: 'leader', isShortTime: true, homes: ['hachimitsu'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '主任' },
-      { id: 'st_3', name: 'ごとう', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: 'リーダー' },
-      { id: 'st_4', name: 'ふじた', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '' },
-      { id: 'st_5', name: 'いしい', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '' },
-      { id: 'st_6', name: 'さいとう', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日'], allowedWeekdays: [1, 3, 4, 5], fixedDays: { 0: '休', 6: '休' }, maxShiftsPerMonth: 20, allowNightAfterOff: false, note: '非常勤（はちみつ）・事務中心' },
-      { id: 'st_7', name: 'おおもり', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日', '夜'], allowedWeekdays: [0, 3, 5, 6], fixedDays: {}, maxShiftsPerMonth: 20, allowNightAfterOff: true, note: '' },
-      { id: 'st_8', name: 'きむら', role: 'part_caregiver', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: 'はちみつ事務と世話人業務を兼務' },
-      { id: 'st_9', name: 'あつみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['jagaimo', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
-      { id: 'st_10', name: 'きよこ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'O', 4: 'O', 5: 'O', 6: 'O' } },
-      { id: 'st_11', name: 'にしかた', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'T', 4: 'O', 5: 'O', 6: 'O' } },
-      { id: 'st_12', name: 'きたはら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'jagaimo'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 3, 4, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
-      { id: 'st_13', name: 'ほずみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'tamanegi', 'kabocha'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
-      { id: 'st_14', name: 'はらだ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5], fixedDays: {}, maxShiftsPerMonth: 10, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'O', 1: 'O', 2: 'T', 3: 'T', 4: 'T', 5: 'T', 6: 'X' } },
-      { id: 'st_15', name: 'もとかわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [3], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'X', 1: 'X', 2: 'X', 3: 'O', 4: 'X', 5: 'X', 6: 'X' } },
-      { id: 'st_16', name: 'えんどう', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'O', 2: 'O', 3: 'O', 4: 'O', 5: 'T', 6: 'T' } },
-      { id: 'st_17', name: 'おがわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'T', 3: 'O', 4: 'T', 5: 'T', 6: 'O' } },
-      { id: 'st_18', name: 'なかむら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '回数・時間上限あり' },
-      { id: 'st_19', name: 'やまもと', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'kabocha'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, note: '' },
-      { id: 'st_20', name: 'みつはし', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '夜勤連勤なし' },
-      { id: 'st_1796967370216', name: 'みずたに', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin'], allowedShifts: ['夜'], allowedWeekdays: [0], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, note: '月1回、日曜日のみ', weekdayAvailability: { 0: 'O', 1: 'X', 2: 'X', 3: 'X', 4: 'X', 5: 'X', 6: 'X' } },
+      { id: 'st_1', name: 'おおで', role: 'staff', position: 'manager', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '早', 'は遅', '遅'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 4, note: '管理者・全体統括' },
+      { id: 'st_2', name: 'えびな', role: 'staff', position: 'leader', isShortTime: true, homes: ['hachimitsu'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 6, note: '主任' },
+      { id: 'st_3', name: 'ごとう', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 4, note: 'リーダー' },
+      { id: 'st_4', name: 'ふじた', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 4, note: '' },
+      { id: 'st_5', name: 'いしい', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 4, note: '' },
+      { id: 'st_6', name: 'さいとう', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日'], allowedWeekdays: [1, 3, 4, 5], fixedDays: { 0: '休', 6: '休' }, maxShiftsPerMonth: 20, allowNightAfterOff: false, leaveStartMonth: 10, note: '非常勤（はちみつ）・事務中心' },
+      { id: 'st_7', name: 'おおもり', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日', '夜'], allowedWeekdays: [0, 3, 5, 6], fixedDays: {}, maxShiftsPerMonth: 20, allowNightAfterOff: true, leaveStartMonth: 4, note: '' },
+      { id: 'st_8', name: 'きむら', role: 'part_caregiver', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 7, note: 'はちみつ事務と世話人業務を兼務' },
+      { id: 'st_9', name: 'あつみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['jagaimo', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '' },
+      { id: 'st_10', name: 'きよこ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'O', 4: 'O', 5: 'O', 6: 'O' } },
+      { id: 'st_11', name: 'にしかた', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 5, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'T', 4: 'O', 5: 'O', 6: 'O' } },
+      { id: 'st_12', name: 'きたはら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'jagaimo'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 3, 4, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '' },
+      { id: 'st_13', name: 'ほずみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'tamanegi', 'kabocha'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 9, note: '' },
+      { id: 'st_14', name: 'はらだ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5], fixedDays: {}, maxShiftsPerMonth: 10, allowNightAfterOff: true, leaveStartMonth: 4, note: '', weekdayAvailability: { 0: 'O', 1: 'O', 2: 'T', 3: 'T', 4: 'T', 5: 'T', 6: 'X' } },
+      { id: 'st_15', name: 'もとかわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [3], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '', weekdayAvailability: { 0: 'X', 1: 'X', 2: 'X', 3: 'O', 4: 'X', 5: 'X', 6: 'X' } },
+      { id: 'st_16', name: 'えんどう', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '', weekdayAvailability: { 0: 'T', 1: 'O', 2: 'O', 3: 'O', 4: 'O', 5: 'T', 6: 'T' } },
+      { id: 'st_17', name: 'おがわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'T', 3: 'O', 4: 'T', 5: 'T', 6: 'O' } },
+      { id: 'st_18', name: 'なかむら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, leaveStartMonth: 4, note: '回数・時間上限あり' },
+      { id: 'st_19', name: 'やまもと', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'kabocha'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, leaveStartMonth: 4, note: '' },
+      { id: 'st_20', name: 'みつはし', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, leaveStartMonth: 4, note: '夜勤連勤なし' },
+      { id: 'st_1796967370216', name: 'みずたに', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin'], allowedShifts: ['夜'], allowedWeekdays: [0], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, leaveStartMonth: 4, note: '月1回、日曜日のみ', weekdayAvailability: { 0: 'O', 1: 'X', 2: 'X', 3: 'X', 4: 'X', 5: 'X', 6: 'X' } },
     ];
 
     const INITIAL_MONTHLY_HOLIDAYS = {
       '2026-4': 10,
       '2026-5': 11,
       '2026-6': 10,
+      '2026-7': 10,
+      '2026-8': 10,
+      '2026-9': 10,
+      '2026-10': 10,
+      '2026-11': 10,
       '2026-12': 9,
+      '2027-1': 10,
+      '2027-2': 9,
+      '2027-3': 10,
     };
 
-    const DEFAULT_MONTHLY_FREE_TOKENS = 250000;
-    const AI_STORAGE_KEY = 'gh_shift_ai_token_usage_v1';
+    const INITIAL_PART_HOURS_BY_DAYS = {
+      28: 160.0,
+      29: 165.7,
+      30: 171.4,
+      31: 177.1,
+    };
+
     const ADMIN_PIN_STORAGE_KEY = 'gh_shift_admin_pin_v1';
     const GAS_URL_STORAGE_KEY = 'gh_shift_gas_webhook_url_v1';
     const CLOUD_CACHE_STORAGE_KEY = 'gh_shift_cloud_cache_v1';
@@ -162,18 +169,16 @@
       caregiver: '非常勤（世話人）',
     };
 
-    const POSITION_LABELS = {
-      none: '',
-      manager: '管理者',
-      chief: '主任',
-      leader: 'リーダー',
-    };
-
     const NIGHT_SHIFTS = ['夜', 'パ夜', '明/夜', '明/パ夜'];
     const isNightShift = (sh) => NIGHT_SHIFTS.includes(sh);
     const isCaregiverLikeRole = (role) => role === 'caregiver' || role === 'part_caregiver';
 
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+    const FISCAL_MONTHS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3];
+
+    const getFiscalYear = (y, m) => (m >= 4 ? y : y - 1);
+    const fiscalYearMonths = (fy) =>
+      FISCAL_MONTHS.map(m => ({ year: m >= 4 ? fy : fy + 1, month: m }));
 
     const normalizeWeekdayState = (val) => {
       if (val === 'O' || val === 'T' || val === 'X') return val;
@@ -204,8 +209,6 @@
       T: { symbol: '△', label: '調整可', badge: 'bg-amber-100 text-amber-950 border-amber-400' },
       X: { symbol: '×', label: '勤務不可', badge: 'bg-slate-100 text-slate-400 border-slate-200' },
     };
-
-    const LEGAL_HOURS_LIMIT = { 28: 160.0, 29: 165.7, 30: 171.4, 31: 177.1 };
 
     function parseYearMonthParams() {
       try {
@@ -265,6 +268,9 @@
       const [requests, setRequests] = useState({});
       const [portalNotes, setPortalNotes] = useState({});
       const [monthlyHolidays, setMonthlyHolidays] = useState(INITIAL_MONTHLY_HOLIDAYS);
+      const [partHoursByDays, setPartHoursByDays] = useState(INITIAL_PART_HOURS_BY_DAYS);
+      const [leaveFiscalYear, setLeaveFiscalYear] = useState(() => getFiscalYear(initialYM.year, initialYM.month));
+      const [leaveDutyTarget, setLeaveDutyTarget] = useState(5);
       const [lastSavedAt, setLastSavedAt] = useState('');
       const [isSavingCloud, setIsSavingCloud] = useState(false);
       const [isSyncingSheets, setIsSyncingSheets] = useState(false);
@@ -277,6 +283,9 @@
       const [selectedPortalCode, setSelectedPortalCode] = useState('希');
       const [submittedBanner, setSubmittedBanner] = useState(false);
 
+      const [newStaffName, setNewStaffName] = useState('');
+      const [newStaffRole, setNewStaffRole] = useState('caregiver');
+
       const [adminPin, setAdminPin] = useState(() => {
         try { return window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || DEFAULT_ADMIN_PIN; } catch { return DEFAULT_ADMIN_PIN; }
       });
@@ -287,9 +296,7 @@
       const [pinError, setPinError] = useState('');
       const [toast, setToast] = useState(null);
       const [locationDisplayMode, setLocationDisplayMode] = useState('table');
-      const fileInputRef = useRef(null);
 
-      // 複数選択・ドロップダウン編集
       const [selectedCells, setSelectedCells] = useState([]);
       const [activeDropdownCell, setActiveDropdownCell] = useState(null);
       const [bulkShiftValue, setBulkShiftValue] = useState('');
@@ -300,7 +307,8 @@
 
       const monthKey = `${year}-${month}`;
       const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
-      const legalHoursLimit = LEGAL_HOURS_LIMIT[daysInMonth] || 171.4;
+      const currentMonthHolidayTarget = monthlyHolidays[monthKey] ?? 10;
+      const currentPartHourLimit = partHoursByDays[daysInMonth] ?? 171.4;
       const currentMonthSchedule = schedules[monthKey] || {};
       const currentMonthRequests = requests[monthKey] || {};
 
@@ -343,7 +351,13 @@
         if (data.schedules && typeof data.schedules === 'object') setSchedules(data.schedules);
         if (data.requests && typeof data.requests === 'object') setRequests(data.requests);
         if (data.portalNotes && typeof data.portalNotes === 'object') setPortalNotes(data.portalNotes);
-        if (data.monthlyHolidays && typeof data.monthlyHolidays === 'object') setMonthlyHolidays(data.monthlyHolidays);
+        if (data.monthlyHolidays && typeof data.monthlyHolidays === 'object') {
+          setMonthlyHolidays(prev => ({ ...prev, ...data.monthlyHolidays }));
+        }
+        if (data.partHoursByDays && typeof data.partHoursByDays === 'object') {
+          setPartHoursByDays(prev => ({ ...prev, ...data.partHoursByDays }));
+        }
+        if (typeof data.leaveDutyTarget === 'number') setLeaveDutyTarget(data.leaveDutyTarget);
         if (data.savedAt) setLastSavedAt(String(data.savedAt));
         saveLocalCache(data);
         return true;
@@ -360,6 +374,8 @@
           requests,
           portalNotes,
           monthlyHolidays,
+          partHoursByDays,
+          leaveDutyTarget,
         };
         saveLocalCache(payload);
         if (!endpoint) {
@@ -399,31 +415,6 @@
           if (masterRes.ok) {
             const masterData = await masterRes.json();
             if (masterData && masterData.ok !== false && masterData.master) applyCloudPayload(masterData.master);
-          }
-          const reqRes = await fetch(`${endpoint}${sep}monthKey=${encodeURIComponent(monthKey)}`);
-          if (reqRes.ok) {
-            const reqData = await reqRes.json();
-            if (reqData && reqData.ok !== false && Array.isArray(reqData.items)) {
-              setRequests(prev => {
-                const nextReq = { ...(prev[monthKey] || {}) };
-                reqData.items.forEach(item => {
-                  if (item.monthKey && item.monthKey !== monthKey) return;
-                  const sId = String(item.staffId || '').trim();
-                  if (!sId) return;
-                  Object.keys(nextReq).forEach(k => { if (k.startsWith(`${sId}_`)) delete nextReq[k]; });
-                  Object.entries(item.requests || {}).forEach(([d, v]) => { if (v) nextReq[`${sId}_${d}`] = v; });
-                });
-                return { ...prev, [monthKey]: nextReq };
-              });
-              setPortalNotes(prev => {
-                const nextNotes = { ...prev };
-                reqData.items.forEach(item => {
-                  if (item.monthKey && item.monthKey !== monthKey) return;
-                  if (item.staffId) nextNotes[`${monthKey}_${item.staffId}`] = String(item.note || '');
-                });
-                return nextNotes;
-              });
-            }
           }
           if (!isSilent) showToast('最新データを読み込みました。', 'success');
         } catch (err) {
@@ -556,12 +547,33 @@
         return () => window.removeEventListener('mouseup', up);
       }, []);
 
+      const getPaidLeaveCountForPeriod = (staffId, startYear, startMonth) => {
+        let count = 0;
+        for (let i = 0; i < 12; i++) {
+          const totalM = (startYear * 12 + (startMonth - 1)) + i;
+          const y = Math.floor(totalM / 12);
+          const m = (totalM % 12) + 1;
+          const mk = `${y}-${m}`;
+          const mSched = schedules[mk] || {};
+          const mReq = requests[mk] || {};
+          const dCount = new Date(y, m, 0).getDate();
+          for (let d = 1; d <= dCount; d++) {
+            const hasSchedPaid = LOCATIONS.some(loc => mSched[`${staffId}_${d}_${loc.id}`] === '有');
+            const hasReqPaid = mReq[`${staffId}_${d}`] === '有';
+            if (hasSchedPaid || hasReqPaid) count++;
+          }
+        }
+        return count;
+      };
+
       const alerts = useMemo(() => {
         const list = [];
         staffList.forEach(st => {
           let streak = 0;
+          let offCount = 0;
           calendarDays.forEach(({ day }) => {
-            const working = LOCATIONS.map(l => getShift(st.id, day, l.id)).filter(sh => sh && !['休', '希', '有'].includes(sh));
+            const dayShifts = LOCATIONS.map(l => getShift(st.id, day, l.id)).filter(Boolean);
+            const working = dayShifts.filter(sh => !['休', '希', '有'].includes(sh));
             if (working.length > 0) {
               streak++;
               if (streak >= 7) list.push({ type: 'error', msg: `【${streak}連勤NG】${day}日: ${st.name}` });
@@ -569,10 +581,282 @@
             } else {
               streak = 0;
             }
+            if (dayShifts.some(sh => sh === '休' || sh === '希')) offCount++;
           });
+          if (st.role === 'staff' && offCount > 0 && offCount < currentMonthHolidayTarget) {
+            list.push({ type: 'warning', msg: `${st.name}（常勤）: 公休数 ${offCount}日 / 設定目標 ${currentMonthHolidayTarget}日` });
+          }
         });
         return list;
-      }, [currentMonthSchedule, staffList, calendarDays]);
+      }, [currentMonthSchedule, staffList, calendarDays, currentMonthHolidayTarget]);
+
+      const handleAddStaff = () => {
+        const trimmed = newStaffName.trim();
+        if (!trimmed) {
+          showToast('職員名を入力してください。', 'error');
+          return;
+        }
+        const newId = `st_${Date.now()}`;
+        const defaultHomes = newStaffRole === 'staff' ? ['hachimitsu'] : ['kabocha', 'pumpkin'];
+        const created = {
+          id: newId,
+          name: trimmed,
+          role: newStaffRole,
+          position: 'none',
+          isShortTime: false,
+          homes: defaultHomes,
+          allowedShifts: newStaffRole === 'staff' ? ['早', 'は遅', '遅', '日'] : ['夜', 'パ夜', '日'],
+          allowedWeekdays: [0, 1, 2, 3, 4, 5, 6],
+          weekdayAvailability: { 0: 'O', 1: 'O', 2: 'O', 3: 'O', 4: 'O', 5: 'O', 6: 'O' },
+          fixedDays: {},
+          maxShiftsPerMonth: 22,
+          allowNightAfterOff: newStaffRole !== 'staff',
+          leaveStartMonth: month,
+          note: '',
+        };
+        setStaffList(prev => [...prev, created]);
+        setNewStaffName('');
+        showToast(`${trimmed} さんを追加しました。`, 'success');
+      };
+
+      const handleDeleteStaff = (staffId, name) => {
+        setStaffList(prev => prev.filter(s => s.id !== staffId));
+        showToast(`${name} さんを削除しました。`, 'info');
+      };
+
+      const renderLeaveManagement = () => {
+        const fyMonths = fiscalYearMonths(leaveFiscalYear);
+        const fullTimeStaff = staffList.filter(s => s.role === 'staff');
+
+        return (
+          <div className="space-y-5">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">休暇管理設定（{leaveFiscalYear}年度）</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  常勤の月間公休数・固定休（曜日）、非常勤の変形労働時間制、全職員の有給取得義務（算定開始月〜1年間）を管理します。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border text-xs">
+                  <button type="button" onClick={() => setLeaveFiscalYear(y => y - 1)} className="px-2.5 py-1 font-bold cursor-pointer">◀ 前年度</button>
+                  <span className="px-2.5 font-extrabold">{leaveFiscalYear}年度</span>
+                  <button type="button" onClick={() => setLeaveFiscalYear(y => y + 1)} className="px-2.5 py-1 font-bold cursor-pointer">翌年度 ▶</button>
+                </div>
+                <button
+                  type="button"
+                  disabled={isSavingCloud}
+                  onClick={() => saveMasterToCloud('休暇管理設定', 'leave')}
+                  className="px-4 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-lg text-xs font-bold cursor-pointer"
+                >
+                  {isSavingCloud ? '保存中...' : '休暇管理設定を保存する'}
+                </button>
+              </div>
+            </div>
+
+            {/* 1. 常勤 月間公休数 */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900">① 常勤 月間公休数設定（{leaveFiscalYear}年度・シフト作成に反映）</h3>
+                <span className="text-xs text-slate-500">
+                  現在表示月（{year}年{month}月）の公休設定：{currentMonthHolidayTarget}日
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 border-b">
+                      <th className="p-2 text-left min-w-[140px]">項目</th>
+                      {fyMonths.map(ym => (
+                        <th key={`${ym.year}-${ym.month}`} className="p-2 text-center border-l min-w-[66px]">
+                          <div>{ym.month}月</div>
+                          <div className="text-[10px] text-slate-400">{ym.year}</div>
+                        </th>
+                      ))}
+                      <th className="p-2 text-center border-l min-w-[72px]">年間計</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b">
+                      <td className="p-2 font-bold">常勤 公休数（日）</td>
+                      {fyMonths.map(ym => {
+                        const key = `${ym.year}-${ym.month}`;
+                        const val = monthlyHolidays[key] ?? 10;
+                        return (
+                          <td key={key} className="p-1.5 border-l text-center">
+                            <input
+                              type="number"
+                              min={0}
+                              max={20}
+                              value={val}
+                              onChange={e => {
+                                const num = Math.max(0, Math.min(20, parseInt(e.target.value, 10) || 0));
+                                setMonthlyHolidays(prev => ({ ...prev, [key]: num }));
+                              }}
+                              className="w-14 px-1.5 py-1 border rounded text-center font-bold bg-white"
+                            />
+                          </td>
+                        );
+                      })}
+                      <td className="p-2 border-l text-center font-extrabold bg-slate-50">
+                        {fyMonths.reduce((acc, ym) => acc + (monthlyHolidays[`${ym.year}-${ym.month}`] ?? 10), 0)}日
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="text-[11px] text-slate-500">
+                ※ 常勤（{fullTimeStaff.map(s => s.name).join('・')}）のシフトで公休数が設定値を下回る場合、画面下部の自動チェックに警告が表示されます。
+              </div>
+            </div>
+
+            {/* 2. 非常勤の変形労働時間制 */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900">② 非常勤 変形労働時間制（暦日数別設定・{leaveFiscalYear}年度一覧）</h3>
+                <span className="text-xs text-slate-500">
+                  当月（{daysInMonth}日）上限：{currentPartHourLimit.toFixed(1)}h
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[28, 29, 30, 31].map(d => (
+                  <div key={d} className="p-3 rounded-xl border border-slate-200 bg-slate-50">
+                    <label className="block text-xs font-bold text-slate-700 mb-1">{d}日月の就業時間上限（h）</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min={0}
+                      max={300}
+                      value={partHoursByDays[d] ?? ''}
+                      onChange={e => {
+                        const v = Math.max(0, parseFloat(e.target.value) || 0);
+                        setPartHoursByDays(prev => ({ ...prev, [d]: v }));
+                      }}
+                      className="w-full px-2.5 py-1.5 border rounded-lg bg-white font-bold text-sm"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 border-b">
+                      <th className="p-2 text-left min-w-[140px]">項目</th>
+                      {fyMonths.map(ym => {
+                        const dim = new Date(ym.year, ym.month, 0).getDate();
+                        return (
+                          <th key={`${ym.year}-${ym.month}`} className="p-2 text-center border-l min-w-[68px]">
+                            <div>{ym.month}月</div>
+                            <div className="text-[10px] text-slate-500">{dim}日</div>
+                          </th>
+                        );
+                      })}
+                      <th className="p-2 text-center border-l min-w-[82px]">年度計</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b">
+                      <td className="p-2 font-bold">非常勤 上限時間</td>
+                      {fyMonths.map(ym => {
+                        const dim = new Date(ym.year, ym.month, 0).getDate();
+                        const h = partHoursByDays[dim] ?? 171.4;
+                        return (
+                          <td key={`${ym.year}-${ym.month}`} className="p-2 border-l text-center font-bold text-indigo-900">
+                            {Number(h).toFixed(1)}h
+                          </td>
+                        );
+                      })}
+                      <td className="p-2 border-l text-center font-extrabold bg-slate-50">
+                        {fyMonths.reduce((acc, ym) => {
+                          const dim = new Date(ym.year, ym.month, 0).getDate();
+                          return acc + (Number(partHoursByDays[dim]) || 0);
+                        }, 0).toFixed(1)}h
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 3. 全職員の有給取得状況 */}
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-slate-900">③ 全職員 有給取得状況（算定開始月〜1年間）</h3>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-bold text-slate-700">年間取得義務：</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={leaveDutyTarget}
+                    onChange={e => setLeaveDutyTarget(Math.max(0, parseInt(e.target.value, 10) || 5))}
+                    className="w-16 px-2 py-1 border rounded-lg text-center font-bold"
+                  />
+                  <span>日</span>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-100 border-b text-left">
+                      <th className="p-2">氏名</th>
+                      <th className="p-2">区分</th>
+                      <th className="p-2">算定開始月</th>
+                      <th className="p-2">算定期間</th>
+                      <th className="p-2 text-center">取得状況</th>
+                      <th className="p-2 text-center">判定</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {staffList.map(st => {
+                      const startM = st.leaveStartMonth || 4;
+                      const startY = startM >= 4 ? leaveFiscalYear : leaveFiscalYear + 1;
+                      const endTotalM = (startY * 12 + (startM - 1)) + 11;
+                      const endY = Math.floor(endTotalM / 12);
+                      const endM = (endTotalM % 12) + 1;
+                      const taken = getPaidLeaveCountForPeriod(st.id, startY, startM);
+                      const ok = taken >= leaveDutyTarget;
+                      return (
+                        <tr key={st.id} className="border-b hover:bg-slate-50">
+                          <td className="p-2 font-bold">{st.name}</td>
+                          <td className="p-2">{ROLE_LABELS[st.role]}</td>
+                          <td className="p-2">
+                            <select
+                              value={startM}
+                              onChange={e => {
+                                const nextM = parseInt(e.target.value, 10) || 4;
+                                setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, leaveStartMonth: nextM } : x));
+                              }}
+                              className="px-2 py-1 border rounded bg-white font-bold"
+                            >
+                              {[1,2,3,4,5,6,7,8,9,10,11,12].map(m => (
+                                <option key={m} value={m}>{m}月</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="p-2 text-slate-600">{startY}/{startM} 〜 {endY}/{endM}</td>
+                          <td className="p-2 text-center font-extrabold">
+                            {taken}日 / 年間取得義務{leaveDutyTarget}日
+                          </td>
+                          <td className="p-2 text-center">
+                            {ok ? (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold">達成</span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">あと{Math.max(0, leaveDutyTarget - taken)}日</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      };
 
       const renderStaffPortal = () => {
         const activeStaff = staffList.find(s => s.id === selectedPortalStaffId) || null;
@@ -672,7 +956,6 @@
                 </div>
               ) : (
                 <>
-                  {/* 設定した「お約束」の反映表示 */}
                   <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-extrabold text-sm text-emerald-950">
@@ -701,7 +984,7 @@
                       <span>月間上限：{activeStaff.maxShiftsPerMonth}日</span>
                       {fixedOffWeekdays.length > 0 && (
                         <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 font-bold">
-                          固定休：{fixedOffWeekdays.join('・')}曜日
+                          休暇管理設定の固定休：{fixedOffWeekdays.join('・')}曜日
                         </span>
                       )}
                       {activeStaff.note && (
@@ -897,7 +1180,7 @@
                     {bulkOptions.map(opt => <option key={opt || 'empty'} value={opt}>{opt === '' ? '（空白）' : opt}</option>)}
                   </select>
                   <button type="button" onClick={() => handleBulkApply(bulkShiftValue)} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-bold cursor-pointer">一括適用</button>
-                  <button type="button" onClick={() => handleBulkApply('')} className="px-3 py-1.5 bg-white text-rose-700 border border-rose-300 rounded-lg font-bold cursor-pointer">空白にする</button>
+                  <button type="button" onClick={() => handleBulkApply('')} className="px-3.5 py-1.5 bg-white text-rose-700 border border-rose-300 rounded-lg font-bold cursor-pointer">空白にする</button>
                 </div>
               </div>
             )}
@@ -1054,6 +1337,31 @@
               {isSavingCloud ? '保存中...' : '設定を保存する'}
             </button>
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <span className="font-bold text-slate-700">職員追加：</span>
+            <input
+              type="text"
+              value={newStaffName}
+              onChange={e => setNewStaffName(e.target.value)}
+              placeholder="氏名を入力"
+              className="w-40 px-2.5 py-1.5 border rounded-lg bg-white"
+            />
+            <select
+              value={newStaffRole}
+              onChange={e => setNewStaffRole(e.target.value)}
+              className="px-2.5 py-1.5 border rounded-lg bg-white"
+            >
+              <option value="staff">常勤</option>
+              <option value="part_staff">非常勤（はちみつ）</option>
+              <option value="part_caregiver">非常勤（はちみつ・世話人）</option>
+              <option value="caregiver">非常勤（世話人）</option>
+            </select>
+            <button type="button" onClick={handleAddStaff} className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold cursor-pointer">
+              ＋ 職員を追加
+            </button>
+          </div>
+
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
@@ -1061,19 +1369,33 @@
                   <th className="p-2">氏名</th>
                   <th className="p-2">区分</th>
                   <th className="p-2">役職</th>
+                  <th className="p-2 text-center">時短</th>
                   <th className="p-2">担当拠点</th>
                   <th className="p-2">勤務可能曜日</th>
                   <th className="p-2">月間上限</th>
+                  <th className="p-2 text-center">公休後夜勤</th>
                   <th className="p-2">備考</th>
+                  <th className="p-2 text-center">削除</th>
                 </tr>
               </thead>
               <tbody>
                 {staffList.map(st => (
-                  <tr key={st.id} className="border-b">
+                  <tr key={st.id} className="border-b hover:bg-slate-50/70">
                     <td className="p-2 font-bold">
                       <input type="text" value={st.name} onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, name: e.target.value } : x))} className="w-24 px-2 py-1 border rounded" />
                     </td>
-                    <td className="p-2">{ROLE_LABELS[st.role]}</td>
+                    <td className="p-2">
+                      <select
+                        value={st.role}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, role: e.target.value } : x))}
+                        className="px-1.5 py-1 border rounded bg-white"
+                      >
+                        <option value="staff">常勤</option>
+                        <option value="part_staff">非常勤（はちみつ）</option>
+                        <option value="part_caregiver">非常勤（はちみつ・世話人）</option>
+                        <option value="caregiver">非常勤（世話人）</option>
+                      </select>
+                    </td>
                     <td className="p-2">
                       <select
                         value={st.position || 'none'}
@@ -1085,6 +1407,14 @@
                         <option value="chief">主任</option>
                         <option value="leader">リーダー</option>
                       </select>
+                    </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(st.isShortTime)}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, isShortTime: e.target.checked } : x))}
+                        className="w-4 h-4 cursor-pointer"
+                      />
                     </td>
                     <td className="p-2">
                       <div className="flex flex-wrap gap-1">
@@ -1145,14 +1475,31 @@
                         className="w-16 px-2 py-1 border rounded text-center bg-white"
                       />
                     </td>
+                    <td className="p-2 text-center">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(st.allowNightAfterOff)}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, allowNightAfterOff: e.target.checked } : x))}
+                        className="w-4 h-4 cursor-pointer"
+                      />
+                    </td>
                     <td className="p-2">
                       <input
                         type="text"
                         value={st.note || ''}
                         onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, note: e.target.value } : x))}
                         placeholder="備考メモ"
-                        className="w-44 px-2 py-1 border rounded bg-white"
+                        className="w-36 px-2 py-1 border rounded bg-white"
                       />
+                    </td>
+                    <td className="p-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStaff(st.id, st.name)}
+                        className="px-2 py-1 text-rose-700 hover:bg-rose-50 border border-rose-200 rounded cursor-pointer"
+                      >
+                        削除
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1224,11 +1571,12 @@
               <button type="button" onClick={() => setActiveTab('cross')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'cross' ? 'bg-purple-700 text-white border-purple-700' : 'bg-purple-50 text-purple-900 border-purple-200'}`}>個人別横断表（兼務用）</button>
               <button type="button" onClick={() => setActiveTab('requests')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'requests' ? 'bg-pink-700 text-white border-pink-700' : 'bg-pink-50 text-pink-900 border-pink-200'}`}>希望休・勤務可能日集計</button>
               <button type="button" onClick={() => setActiveTab('rules')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'rules' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-900 border-emerald-200'}`}>スタッフ・約束事設定</button>
+              <button type="button" onClick={() => setActiveTab('leave')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'leave' ? 'bg-teal-700 text-white border-teal-700' : 'bg-teal-50 text-teal-900 border-teal-200'}`}>休暇管理設定</button>
             </div>
           </header>
 
           <main className="max-w-[1600px] mx-auto px-4 pt-4 space-y-4">
-            {isStaffPortalMode ? renderStaffPortal() : activeTab === 'rules' ? renderRules() : activeTab === 'cross' ? renderCrossLocation() : activeTab === 'requests' ? renderRequestsSummary() : renderGrid(activeTab)}
+            {isStaffPortalMode ? renderStaffPortal() : activeTab === 'leave' ? renderLeaveManagement() : activeTab === 'rules' ? renderRules() : activeTab === 'cross' ? renderCrossLocation() : activeTab === 'requests' ? renderRequestsSummary() : renderGrid(activeTab)}
 
             <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-2 no-print">
               <div className="font-bold text-sm text-slate-800 flex items-center gap-2">
