@@ -285,7 +285,7 @@
 
       const [newStaffName, setNewStaffName] = useState('');
       const [newStaffRole, setNewStaffRole] = useState('caregiver');
-
+      const [protectExistingShifts, setProtectExistingShifts] = useState(true);
       const [adminPin, setAdminPin] = useState(() => {
         try { return window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || DEFAULT_ADMIN_PIN; } catch { return DEFAULT_ADMIN_PIN; }
       });
@@ -624,78 +624,6 @@
         showToast(`${name} さんを削除しました。`, 'info');
       };
 
-      // 約束事・希望休・公休設定をもとにシフトを自動作成する
-      const handleAutoGenerate = () => {
-        const nextSched = {};
-        const targetHolidayCount = currentMonthHolidayTarget;
-
-        staffList.forEach(st => {
-          const primaryHome = (st.homes && st.homes[0]) || 'hachimitsu';
-          const isFullTime = st.role === 'staff';
-          const isPartStaff = st.role === 'part_staff';
-          let assignedShifts = 0;
-          let offCount = 0;
-
-          calendarDays.forEach(({ day, dayOfWeek }) => {
-            const req = getRequest(st.id, day);
-            const wState = getWeekdayState(st, dayOfWeek);
-
-            if (req === '希' || req === '有') {
-              nextSched[`${st.id}_${day}_${primaryHome}`] = req;
-              if (req === '希') offCount++;
-              return;
-            }
-
-            if (isFullTime) {
-              if (offCount < targetHolidayCount && (wState === 'X' || (dayOfWeek === 0 && offCount < targetHolidayCount - 2))) {
-                nextSched[`${st.id}_${day}_${primaryHome}`] = '休';
-                offCount++;
-                return;
-              }
-              if (assignedShifts < (st.maxShiftsPerMonth || 22)) {
-                const sh = st.isShortTime ? '日' : (req && ['早', 'は遅', '遅', '日'].includes(req) ? req : (day % 3 === 0 ? '遅' : day % 2 === 0 ? 'は遅' : '早'));
-                nextSched[`${st.id}_${day}_${primaryHome}`] = sh;
-                assignedShifts++;
-              } else {
-                nextSched[`${st.id}_${day}_${primaryHome}`] = '休';
-                offCount++;
-              }
-              return;
-            }
-
-            if (isPartStaff) {
-              if (wState !== 'X' && assignedShifts < (st.maxShiftsPerMonth || 20)) {
-                nextSched[`${st.id}_${day}_${primaryHome}`] = '日';
-                assignedShifts++;
-              }
-              return;
-            }
-
-            const prevKey = `${st.id}_${day - 1}_${primaryHome}`;
-            if (day > 1 && isNightShift(nextSched[prevKey])) {
-              nextSched[`${st.id}_${day}_${primaryHome}`] = '明';
-              return;
-            }
-
-            const canNight = wState !== 'X' && (req === '◎' || req === '△' || req === '夜可' || dayOfWeek === 0 || dayOfWeek === 6);
-            if (canNight && assignedShifts < (st.maxShiftsPerMonth || 10)) {
-              const locForNight = st.homes.includes('pumpkin') && !st.homes.includes('kabocha') && !st.homes.includes('jagaimo') && !st.homes.includes('tamanegi')
-                ? 'pumpkin'
-                : (st.homes.find(h => h !== 'hachimitsu') || primaryHome);
-              const nightCode = locForNight === 'pumpkin' ? 'パ夜' : '夜';
-              nextSched[`${st.id}_${day}_${locForNight}`] = nightCode;
-              assignedShifts++;
-              if (day < daysInMonth) {
-                nextSched[`${st.id}_${day + 1}_${locForNight}`] = '明';
-              }
-            }
-          });
-        });
-
-        setSchedules(prev => ({ ...prev, [monthKey]: nextSched }));
-        showToast(`${year}年${month}月のシフトを自動作成しました。`, 'success');
-      };
-
       const renderLeaveManagement = () => {
         const fyMonths = fiscalYearMonths(leaveFiscalYear);
         const fullTimeStaff = staffList.filter(s => s.role === 'staff');
@@ -852,7 +780,7 @@
               </div>
             </div>
 
-            {/* 3. 全職員の有給取得状況 */}
+            {/* 3. 全職員の有給取得状況（算定開始月〜1年間） */}
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-slate-900">③ 全職員 有給取得状況（算定開始月〜1年間）</h3>
@@ -927,6 +855,323 @@
               </div>
             </div>
           </div>
+        );
+      };
+
+      // 約束事・希望休・公休設定をもとにシフトを自動作成する（既存勤務の保護に対応）
+      const handleAutoGenerate = () => {
+        const baseSchedule = protectExistingShifts ? { ...currentMonthSchedule } : {};
+        const nextSched = { ...baseSchedule };
+        const targetHolidayCount = currentMonthHolidayTarget;
+        const nightLocIds = ['jagaimo', 'tamanegi', 'kabocha', 'pumpkin'];
+
+        // 既存シフトで既に夜勤が入っている拠点・日付を記録（各ホーム1人ずつにするため）
+        const assignedNightByDayLoc = {};
+        calendarDays.forEach(({ day }) => {
+          assignedNightByDayLoc[day] = new Set();
+          nightLocIds.forEach(locId => {
+            const hasNight = staffList.some(st => isNightShift(nextSched[`${st.id}_${day}_${locId}`]));
+            if (hasNight) assignedNightByDayLoc[day].add(locId);
+          });
+        });
+
+        // 勤務帯の偏り抑制用カウンタ（スタッフID別）
+        const shiftTypeCounts = {};
+        const totalNightCounts = {};
+        staffList.forEach(st => {
+          shiftTypeCounts[st.id] = { '早': 0, 'は遅': 0, '遅': 0, '日': 0 };
+          totalNightCounts[st.id] = 0;
+        });
+
+        // 既存シフトの集計を反映
+        staffList.forEach(st => {
+          calendarDays.forEach(({ day }) => {
+            LOCATIONS.forEach(loc => {
+              const code = nextSched[`${st.id}_${day}_${loc.id}`];
+              if (!code) return;
+              if (shiftTypeCounts[st.id][code] !== undefined) shiftTypeCounts[st.id][code]++;
+              if (isNightShift(code)) totalNightCounts[st.id]++;
+            });
+          });
+        });
+
+        // 1. 常勤・はちみつスタッフの「希」「有」「固定休」と「保護済みシフト」を先に確定
+        const fullTimeStaff = staffList.filter(st => st.role === 'staff');
+        const hachimitsuPool = staffList.filter(st => st.role === 'staff' || (st.homes || []).includes('hachimitsu'));
+
+        const isDayWorkingCode = (code) => Boolean(code) && !['休', '希', '有', '明'].includes(code);
+        const getStaffDayCode = (stId, day) => {
+          for (const loc of LOCATIONS) {
+            const v = nextSched[`${stId}_${day}_${loc.id}`];
+            if (v) return v;
+          }
+          return '';
+        };
+        const getConsecutiveStreakIfWork = (stId, day) => {
+          let streak = 1;
+          for (let d = day - 1; d >= 1; d--) {
+            const c = getStaffDayCode(stId, d);
+            if (c && !['休', '希', '有'].includes(c)) streak++;
+            else break;
+          }
+          for (let d = day + 1; d <= daysInMonth; d++) {
+            const c = getStaffDayCode(stId, d);
+            if (c && !['休', '希', '有'].includes(c)) streak++;
+            else break;
+          }
+          return streak;
+        };
+
+        // 希望休・有給・固定休の先行反映
+        fullTimeStaff.forEach(st => {
+          const primaryHome = (st.homes && st.homes[0]) || 'hachimitsu';
+          calendarDays.forEach(({ day, dayOfWeek }) => {
+            const key = `${st.id}_${day}_${primaryHome}`;
+            if (protectExistingShifts && nextSched[key]) return;
+            const req = getRequest(st.id, day);
+            if (req === '希' || req === '有') {
+              nextSched[key] = req;
+            } else if (st.fixedDays?.[dayOfWeek] === '休') {
+              nextSched[key] = '休';
+            }
+          });
+        });
+
+        // 2. 常勤の公休数を月全体に均等配分（月末偏り防止・6連勤上限）
+        fullTimeStaff.forEach(st => {
+          const primaryHome = (st.homes && st.homes[0]) || 'hachimitsu';
+          const currentOff = calendarDays.filter(({ day }) => {
+            const c = getStaffDayCode(st.id, day);
+            return c === '休' || c === '希' || c === '有';
+          }).length;
+          const neededOff = Math.max(0, targetHolidayCount - currentOff);
+          if (neededOff <= 0) return;
+
+          // 月を均等な区間（neededOff個）に分け、各区間で最も休みを入れるべき日を選ぶ
+          const buckets = Array.from({ length: neededOff }, (_, idx) => {
+            const start = Math.floor((idx * daysInMonth) / neededOff) + 1;
+            const end = Math.max(start, Math.floor(((idx + 1) * daysInMonth) / neededOff));
+            return { start, end };
+          });
+
+          const placedDays = new Set();
+          buckets.forEach(({ start, end }) => {
+            const candidates = [];
+            for (let d = start; d <= end; d++) {
+              const key = `${st.id}_${d}_${primaryHome}`;
+              if (protectExistingShifts && baseSchedule[key]) continue;
+              const existing = getStaffDayCode(st.id, d);
+              if (existing) continue;
+              const dow = calendarDays[d - 1]?.dayOfWeek ?? 0;
+              const wState = getWeekdayState(st, dow);
+              let score = 0;
+              if (wState === 'X') score += 50;
+              if (dow === 0) score += 20;
+              if (dow === 6) score += 10;
+              // 月末に偏らないよう、後半ほどわずかにペナルティ
+              score -= (d / daysInMonth) * 5;
+              candidates.push({ day: d, score });
+            }
+            candidates.sort((a, b) => b.score - a.score);
+            const picked = candidates.find(c => !placedDays.has(c.day));
+            if (picked) {
+              nextSched[`${st.id}_${picked.day}_${primaryHome}`] = '休';
+              placedDays.add(picked.day);
+            }
+          });
+
+          // もし区間内で足りなかった場合は空き日から6連勤回避を優先して補完
+          let totalOffNow = calendarDays.filter(({ day }) => {
+            const c = getStaffDayCode(st.id, day);
+            return c === '休' || c === '希' || c === '有';
+          }).length;
+          if (totalOffNow < targetHolidayCount) {
+            const fallbackDays = calendarDays
+              .map(({ day, dayOfWeek }) => ({
+                day,
+                streak: getConsecutiveStreakIfWork(st.id, day),
+                isX: getWeekdayState(st, dayOfWeek) === 'X',
+              }))
+              .filter(item => {
+                const key = `${st.id}_${item.day}_${primaryHome}`;
+                if (protectExistingShifts && baseSchedule[key]) return false;
+                return !getStaffDayCode(st.id, item.day);
+              })
+              .sort((a, b) => (b.streak - a.streak) || (Number(b.isX) - Number(a.isX)) || (a.day - b.day));
+
+            for (const item of fallbackDays) {
+              if (totalOffNow >= targetHolidayCount) break;
+              nextSched[`${st.id}_${item.day}_${primaryHome}`] = '休';
+              totalOffNow++;
+            }
+          }
+        });
+
+        // 3. はちみつ勤務帯の配置（平日: 早/は遅/遅 各1名・遅は無理なら置かない / 土曜: 日2名・遅1名 / 日祝: 日1名・遅1名）
+        const pickHachimitsuCandidate = (day, dayOfWeek, shiftCode, alreadyAssignedToday, allowTriangle = false) => {
+          const candidates = hachimitsuPool
+            .filter(st => {
+              if (alreadyAssignedToday.has(st.id)) return false;
+              if (st.role === 'part_staff' && shiftCode !== '日') return false;
+              if (st.isShortTime && !['日', '早'].includes(shiftCode)) return false;
+              if (Array.isArray(st.allowedShifts) && st.allowedShifts.length > 0 && !st.allowedShifts.includes(shiftCode)) return false;
+
+              const existingCode = getStaffDayCode(st.id, day);
+              if (existingCode) {
+                if (protectExistingShifts && baseSchedule[`${st.id}_${day}_hachimitsu`]) return false;
+                if (['休', '希', '有', '明'].includes(existingCode)) return false;
+              }
+              if (protectExistingShifts && LOCATIONS.some(loc => baseSchedule[`${st.id}_${day}_${loc.id}`])) return false;
+
+              const wState = getWeekdayState(st, dayOfWeek);
+              if (wState === 'X') return false;
+              if (!allowTriangle && wState === 'T') return false;
+
+              const req = getRequest(st.id, day);
+              if (req === '希' || req === '有') return false;
+
+              const workedCount = calendarDays.filter(({ day: d }) => isDayWorkingCode(getStaffDayCode(st.id, d))).length;
+              if (workedCount >= (st.maxShiftsPerMonth || 22)) return false;
+
+              // 連勤は最大6日まで
+              if (getConsecutiveStreakIfWork(st.id, day) > 6) return false;
+              return true;
+            })
+            .sort((a, b) => {
+              const reqA = getRequest(a.id, day) === shiftCode ? -100 : 0;
+              const reqB = getRequest(b.id, day) === shiftCode ? -100 : 0;
+              if (reqA !== reqB) return reqA - reqB;
+
+              const cntA = shiftTypeCounts[a.id]?.[shiftCode] ?? 0;
+              const cntB = shiftTypeCounts[b.id]?.[shiftCode] ?? 0;
+              if (cntA !== cntB) return cntA - cntB;
+
+              const workA = calendarDays.filter(({ day: d }) => isDayWorkingCode(getStaffDayCode(a.id, d))).length;
+              const workB = calendarDays.filter(({ day: d }) => isDayWorkingCode(getStaffDayCode(b.id, d))).length;
+              return workA - workB;
+            });
+
+          return candidates[0] || null;
+        };
+
+        calendarDays.forEach(({ day, dayOfWeek, isSunday, isSaturday, isHoliday }) => {
+          const assignedToday = new Set(
+            hachimitsuPool
+              .filter(st => isDayWorkingCode(getStaffDayCode(st.id, day)))
+              .map(st => st.id)
+          );
+
+          const assignCode = (shiftCode) => {
+            let st = pickHachimitsuCandidate(day, dayOfWeek, shiftCode, assignedToday, false);
+            if (!st) st = pickHachimitsuCandidate(day, dayOfWeek, shiftCode, assignedToday, true);
+            if (!st) return false;
+            nextSched[`${st.id}_${day}_hachimitsu`] = shiftCode;
+            assignedToday.add(st.id);
+            shiftTypeCounts[st.id][shiftCode] = (shiftTypeCounts[st.id][shiftCode] || 0) + 1;
+            return true;
+          };
+
+          if (isSunday || isHoliday) {
+            assignCode('日');
+            assignCode('遅');
+          } else if (isSaturday) {
+            assignCode('日');
+            assignCode('日');
+            assignCode('遅');
+          } else {
+            // 平日：早、は遅、遅 を1人ずつ（遅は無理なら配置しない）
+            assignCode('早');
+            assignCode('は遅');
+            const hasLate = hachimitsuPool.some(st => nextSched[`${st.id}_${day}_hachimitsu`] === '遅');
+            if (!hasLate) assignCode('遅');
+          }
+        });
+
+        // 4. 非常勤（はちみつ）と世話人の夜勤・勤務補完（各ホーム1人・偏り抑制・6連勤上限）
+        staffList.forEach(st => {
+          const primaryHome = (st.homes && st.homes[0]) || 'hachimitsu';
+          const isPartStaff = st.role === 'part_staff';
+          if (st.role === 'staff') return;
+
+          calendarDays.forEach(({ day, dayOfWeek }) => {
+            const hasExistingInAnyLoc = LOCATIONS.some(loc => Boolean(baseSchedule[`${st.id}_${day}_${loc.id}`]));
+            if (protectExistingShifts && hasExistingInAnyLoc) return;
+
+            const req = getRequest(st.id, day);
+            const wState = getWeekdayState(st, dayOfWeek);
+
+            if (req === '希' || req === '有') {
+              if (!nextSched[`${st.id}_${day}_${primaryHome}`]) {
+                nextSched[`${st.id}_${day}_${primaryHome}`] = req;
+              }
+              return;
+            }
+            if (st.fixedDays?.[dayOfWeek] === '休') {
+              if (!nextSched[`${st.id}_${day}_${primaryHome}`]) {
+                nextSched[`${st.id}_${day}_${primaryHome}`] = '休';
+              }
+              return;
+            }
+
+            const workedCount = calendarDays.filter(({ day: d }) => isDayWorkingCode(getStaffDayCode(st.id, d))).length;
+            if (isPartStaff) {
+              if (wState !== 'X' && workedCount < (st.maxShiftsPerMonth || 20) && getConsecutiveStreakIfWork(st.id, day) <= 6) {
+                if (!getStaffDayCode(st.id, day)) {
+                  nextSched[`${st.id}_${day}_${primaryHome}`] = '日';
+                }
+              }
+              return;
+            }
+
+            // 世話人・兼務：担当拠点の中から夜勤回数が少ない順に空きホームを選ぶ
+            const candidateHomes = (st.homes || [])
+              .filter(h => nightLocIds.includes(h))
+              .sort((a, b) => (assignedNightByDayLoc[day].has(a) ? 1 : 0) - (assignedNightByDayLoc[day].has(b) ? 1 : 0));
+            const locForNight = candidateHomes.find(h => !assignedNightByDayLoc[day].has(h));
+            if (!locForNight) return;
+
+            const hadPrevNight = day > 1 && LOCATIONS.some(loc => isNightShift(nextSched[`${st.id}_${day - 1}_${loc.id}`]));
+            if (hadPrevNight) {
+              if (!nextSched[`${st.id}_${day}_${locForNight}`]) nextSched[`${st.id}_${day}_${locForNight}`] = '明';
+              return;
+            }
+
+            const hadPrev2Night = !st.allowNightAfterOff && day > 2 && LOCATIONS.some(loc => isNightShift(nextSched[`${st.id}_${day - 2}_${loc.id}`]));
+            if (hadPrev2Night) return;
+
+            if (getConsecutiveStreakIfWork(st.id, day) > 6) return;
+
+            const hasExplicitNightRequest = req === '◎' || req === '△' || req === '夜可';
+            const canNightByRule = wState !== 'X' && workedCount < (st.maxShiftsPerMonth || 10);
+            const avgNight = staffList.filter(s => isCaregiverLikeRole(s.role)).reduce((acc, s) => acc + (totalNightCounts[s.id] || 0), 0) / Math.max(1, staffList.filter(s => isCaregiverLikeRole(s.role)).length);
+            const shouldAssignNight = canNightByRule && (
+              hasExplicitNightRequest ||
+              (req === '' && totalNightCounts[st.id] <= avgNight + 1) ||
+              dayOfWeek === 0 ||
+              dayOfWeek === 6
+            );
+
+            if (shouldAssignNight) {
+              const nightCode = locForNight === 'pumpkin' ? 'パ夜' : '夜';
+              nextSched[`${st.id}_${day}_${locForNight}`] = nightCode;
+              assignedNightByDayLoc[day].add(locForNight);
+              totalNightCounts[st.id] = (totalNightCounts[st.id] || 0) + 1;
+              if (day < daysInMonth) {
+                const nextKey = `${st.id}_${day + 1}_${locForNight}`;
+                if (!protectExistingShifts || !nextSched[nextKey]) {
+                  nextSched[nextKey] = '明';
+                }
+              }
+            }
+          });
+        });
+
+        setSchedules(prev => ({ ...prev, [monthKey]: nextSched }));
+        showToast(
+          protectExistingShifts
+            ? `${year}年${month}月のシフトを自動作成しました（公休均等・6連勤制限・はちみつ配置・入力済み保護）。`
+            : `${year}年${month}月のシフトを自動作成しました（公休均等・6連勤制限・はちみつ配置）。`,
+          'success'
         );
       };
 
@@ -1630,6 +1875,15 @@
                 <button type="button" disabled={isSavingCloud} onClick={() => saveMasterToCloud('シフト', 'schedule')} className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer">
                   {isSavingCloud ? '保存中...' : 'シフトを保存する'}
                 </button>
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50 border border-amber-300 rounded-lg font-bold text-amber-950 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={protectExistingShifts}
+                    onChange={e => setProtectExistingShifts(e.target.checked)}
+                    className="w-3.5 h-3.5 cursor-pointer"
+                  />
+                  <span>入力済み保護</span>
+                </label>
                 <button type="button" onClick={handleAutoGenerate} className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg font-bold cursor-pointer">
                   約束事から自動作成
                 </button>
