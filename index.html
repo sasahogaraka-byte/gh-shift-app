@@ -416,7 +416,67 @@
             const masterData = await masterRes.json();
             if (masterData && masterData.ok !== false && masterData.master) applyCloudPayload(masterData.master);
           }
-          if (!isSilent) showToast('最新データを読み込みました。', 'success');
+
+          // スプレッドシート側の希望入力データ（requests_json / note）を取得して反映
+          const reqRes = await fetch(`${endpoint}${sep}mode=requests&monthKey=${encodeURIComponent(monthKey)}`);
+          if (reqRes.ok) {
+            const reqData = await reqRes.json();
+            const rows = Array.isArray(reqData?.rows)
+              ? reqData.rows
+              : Array.isArray(reqData?.requests)
+              ? reqData.requests
+              : Array.isArray(reqData)
+              ? reqData
+              : [];
+
+            if (rows.length > 0) {
+              const mergedRequests = {};
+              const mergedNotes = {};
+
+              rows.forEach((row) => {
+                const mk = String(row.month_key || row.monthKey || monthKey).trim();
+                const staffId = String(row.staff_id || row.staffId || '').trim();
+                if (!staffId) return;
+
+                let parsedReq = row.requests;
+                if (!parsedReq && row.requests_json) {
+                  try {
+                    parsedReq = typeof row.requests_json === 'string'
+                      ? JSON.parse(row.requests_json)
+                      : row.requests_json;
+                  } catch {
+                    parsedReq = {};
+                  }
+                }
+
+                if (parsedReq && typeof parsedReq === 'object') {
+                  if (!mergedRequests[mk]) mergedRequests[mk] = {};
+                  Object.entries(parsedReq).forEach(([day, code]) => {
+                    if (code) mergedRequests[mk][`${staffId}_${day}`] = String(code);
+                  });
+                }
+
+                if (typeof row.note === 'string' && row.note.trim() !== '') {
+                  mergedNotes[`${mk}_${staffId}`] = row.note;
+                }
+              });
+
+              if (Object.keys(mergedRequests).length > 0) {
+                setRequests(prev => {
+                  const next = { ...prev };
+                  Object.entries(mergedRequests).forEach(([mk, map]) => {
+                    next[mk] = { ...(next[mk] || {}), ...map };
+                  });
+                  return next;
+                });
+              }
+              if (Object.keys(mergedNotes).length > 0) {
+                setPortalNotes(prev => ({ ...prev, ...mergedNotes }));
+              }
+            }
+          }
+
+          if (!isSilent) showToast('最新データと希望入力を反映しました。', 'success');
         } catch (err) {
           if (!isSilent) showToast(`読込エラー: ${err.message}`, 'error');
         } finally {
