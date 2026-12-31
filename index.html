@@ -9,9 +9,13 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    }
     @media print {
-      header, section:last-of-type { display: none !important; }
-      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
     }
   </style>
 </head>
@@ -21,6 +25,9 @@
   <script type="text/babel">
     const { useState, useMemo, useRef, useEffect, Component } = React;
 
+    // ==========================================
+    // エラーバウンダリ
+    // ==========================================
     class ErrorBoundary extends Component {
       constructor(props) {
         super(props);
@@ -38,7 +45,7 @@
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold"
+                className="px-4 py-2 bg-rose-600 text-white rounded-lg text-sm font-bold cursor-pointer"
               >
                 再読み込み
               </button>
@@ -49,6 +56,40 @@
       }
     }
 
+    // ==========================================
+    // 軽量インラインSVGアイコン
+    // ==========================================
+    const SparklesIcon = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
+      </svg>
+    );
+
+    const SettingsIcon = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z" />
+      </svg>
+    );
+
+    const AlertTriangleIcon = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    );
+
+    const CheckCircleIcon = ({ className = 'w-4 h-4' }) => (
+      <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    );
+
+    // ==========================================
+    // 定数・マスタ定義
+    // ==========================================
     const LOCATIONS = [
       { id: 'hachimitsu', name: 'はちみつ（事務所・常勤）', type: 'staff', color: 'bg-amber-100 text-amber-900 border-amber-300' },
       { id: 'jagaimo', name: 'じゃがいも', type: 'caregiver', color: 'bg-orange-100 text-orange-900 border-orange-300' },
@@ -58,21 +99,60 @@
     ];
 
     const SHIFT_META = {
-      '早': { desc: '早番 7:30-15:30', hours: 7.5, badge: 'bg-sky-100 text-sky-900 border-sky-300' },
-      'は遅': { desc: 'はちみつ遅番 10:00-19:00', hours: 8.0, badge: 'bg-amber-200 text-amber-950 border-amber-400' },
-      '遅': { desc: '巡回遅番 10:00-19:00', hours: 8.0, badge: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
-      '日': { desc: '日勤・管理・事務', hours: 7.5, badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-      '夜': { desc: '夜勤 16:30-翌8:00', hours: 6.5, badge: 'bg-slate-700 text-white border-slate-900' },
-      'パ夜': { desc: 'パンプキン通し 15:00-翌9:00', hours: 7.0, badge: 'bg-purple-700 text-white border-purple-900' },
-      '明': { desc: '夜勤明け', hours: 4.5, badge: 'bg-slate-200 text-slate-700 border-slate-300' },
-      '休': { desc: '公休', hours: 0, badge: 'bg-rose-50 text-rose-600 border-rose-200' },
-      '希': { desc: '希望休', hours: 0, badge: 'bg-pink-100 text-pink-800 border-pink-300 font-bold' },
-      '有': { desc: '有給休暇', hours: 7.5, badge: 'bg-teal-100 text-teal-800 border-teal-300' },
-      '◎': { desc: '勤務可能日', hours: 0, badge: 'bg-lime-100 text-lime-900 border-lime-400 font-bold' },
-      '△': { desc: '条件付き勤務可能', hours: 0, badge: 'bg-amber-100 text-amber-900 border-amber-400 font-bold' },
-      '明可': { desc: '夜勤明けは可', hours: 0, badge: 'bg-sky-100 text-sky-900 border-sky-400 font-bold' },
-      '夜可': { desc: '夜勤のみ可', hours: 0, badge: 'bg-violet-100 text-violet-950 border-violet-400 font-bold' },
+      '早': { label: '早', desc: '早番 7:30-15:30', hours: 7.5, badge: 'bg-sky-100 text-sky-900 border-sky-300' },
+      'は遅': { label: 'は遅', desc: 'はちみつ遅番 10:00-19:00', hours: 8.0, badge: 'bg-amber-200 text-amber-950 border-amber-400' },
+      '遅': { label: '遅', desc: '巡回遅番 10:00-19:00', hours: 8.0, badge: 'bg-indigo-100 text-indigo-900 border-indigo-300' },
+      '日': { label: '日', desc: '日勤・管理・事務', hours: 7.5, badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+      '夜': { label: '夜', desc: '夜勤 16:30-翌8:00 (夜6.5h)', hours: 6.5, badge: 'bg-slate-700 text-white border-slate-900' },
+      'パ夜': { label: 'パ夜', desc: 'パンプキン通し 15:00-翌9:00 (遅5h+夜2h)', hours: 7.0, badge: 'bg-purple-700 text-white border-purple-900' },
+      '明': { label: '明', desc: '夜勤明け (ホーム4.5h / パンプキン5.0h)', hours: 4.5, badge: 'bg-slate-200 text-slate-700 border-slate-300' },
+      '明/夜': { label: '明/夜', desc: '夜勤明け(4.5h)＋夜勤(6.5h)', hours: 11.0, badge: 'bg-slate-800 text-amber-200 border-slate-950' },
+      '明/パ夜': { label: '明/パ夜', desc: '夜勤明け＋パンプキン夜勤(7.0h)', hours: 11.5, badge: 'bg-purple-900 text-amber-200 border-purple-950' },
+      '休': { label: '休', desc: '公休', hours: 0, badge: 'bg-rose-50 text-rose-600 border-rose-200' },
+      '希': { label: '希', desc: '希望休', hours: 0, badge: 'bg-pink-100 text-pink-800 border-pink-300 font-bold' },
+      '有': { label: '有', desc: '有給休暇', hours: 7.5, badge: 'bg-teal-100 text-teal-800 border-teal-300' },
+      '◎': { label: '◎', desc: '勤務可能日（希望提出）', hours: 0, badge: 'bg-lime-100 text-lime-900 border-lime-400 font-bold' },
+      '△': { label: '△', desc: '条件付き勤務可能（調整可）', hours: 0, badge: 'bg-amber-100 text-amber-900 border-amber-400 font-bold' },
+      '明可': { label: '明可', desc: '夜勤明けは可・当日の夜勤入りは不可', hours: 0, badge: 'bg-sky-100 text-sky-900 border-sky-400 font-bold' },
+      '夜可': { label: '夜可', desc: '夜勤のみ可（日勤は不可）', hours: 0, badge: 'bg-violet-100 text-violet-950 border-violet-400 font-bold' },
     };
+
+    const INITIAL_STAFF = [
+      { id: 'st_1', name: 'おおで', role: 'staff', position: 'manager', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '早', 'は遅', '遅'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '管理者・全体統括' },
+      { id: 'st_2', name: 'えびな', role: 'staff', position: 'leader', isShortTime: true, homes: ['hachimitsu'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '主任' },
+      { id: 'st_3', name: 'ごとう', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: 'リーダー' },
+      { id: 'st_4', name: 'ふじた', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '' },
+      { id: 'st_5', name: 'いしい', role: 'staff', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '' },
+      { id: 'st_6', name: 'さいとう', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日'], allowedWeekdays: [1, 3, 4, 5], fixedDays: { 0: '休', 6: '休' }, maxShiftsPerMonth: 20, allowNightAfterOff: false, note: '非常勤（はちみつ）・事務中心' },
+      { id: 'st_7', name: 'おおもり', role: 'part_staff', position: 'none', isShortTime: false, homes: ['hachimitsu'], allowedShifts: ['日', '夜'], allowedWeekdays: [0, 3, 5, 6], fixedDays: {}, maxShiftsPerMonth: 20, allowNightAfterOff: true, note: '' },
+      { id: 'st_8', name: 'きむら', role: 'part_caregiver', position: 'none', isShortTime: false, homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: 'はちみつ事務と世話人業務を兼務' },
+      { id: 'st_9', name: 'あつみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['jagaimo', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
+      { id: 'st_10', name: 'きよこ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'O', 4: 'O', 5: 'O', 6: 'O' } },
+      { id: 'st_11', name: 'にしかた', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [2, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'O', 3: 'T', 4: 'O', 5: 'O', 6: 'O' } },
+      { id: 'st_12', name: 'きたはら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'jagaimo'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 3, 4, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
+      { id: 'st_13', name: 'ほずみ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'tamanegi', 'kabocha'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '' },
+      { id: 'st_14', name: 'はらだ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5], fixedDays: {}, maxShiftsPerMonth: 10, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'O', 1: 'O', 2: 'T', 3: 'T', 4: 'T', 5: 'T', 6: 'X' } },
+      { id: 'st_15', name: 'もとかわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [3], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'X', 1: 'X', 2: 'X', 3: 'O', 4: 'X', 5: 'X', 6: 'X' } },
+      { id: 'st_16', name: 'えんどう', role: 'caregiver', position: 'none', isShortTime: false, homes: ['tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'O', 2: 'O', 3: 'O', 4: 'O', 5: 'T', 6: 'T' } },
+      { id: 'st_17', name: 'おがわ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '', weekdayAvailability: { 0: 'T', 1: 'T', 2: 'T', 3: 'O', 4: 'T', 5: 'T', 6: 'O' } },
+      { id: 'st_18', name: 'なかむら', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: true, note: '回数・時間上限あり' },
+      { id: 'st_19', name: 'やまもと', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin', 'kabocha'], allowedShifts: ['夜', 'パ夜', '日'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, note: '' },
+      { id: 'st_20', name: 'みつはし', role: 'caregiver', position: 'none', isShortTime: false, homes: ['kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜'], allowedWeekdays: [0, 1, 2, 3, 4, 5, 6], fixedDays: {}, maxShiftsPerMonth: 22, allowNightAfterOff: false, note: '夜勤連勤なし' },
+      { id: 'st_1796967370216', name: 'みずたに', role: 'caregiver', position: 'none', isShortTime: false, homes: ['pumpkin'], allowedShifts: ['夜'], allowedWeekdays: [0], fixedDays: {}, maxShiftsPerMonth: 1, allowNightAfterOff: true, note: '月1回、日曜日のみ', weekdayAvailability: { 0: 'O', 1: 'X', 2: 'X', 3: 'X', 4: 'X', 5: 'X', 6: 'X' } },
+    ];
+
+    const INITIAL_MONTHLY_HOLIDAYS = {
+      '2026-4': 10,
+      '2026-5': 11,
+      '2026-6': 10,
+      '2026-12': 9,
+    };
+
+    const DEFAULT_MONTHLY_FREE_TOKENS = 250000;
+    const AI_STORAGE_KEY = 'gh_shift_ai_token_usage_v1';
+    const ADMIN_PIN_STORAGE_KEY = 'gh_shift_admin_pin_v1';
+    const GAS_URL_STORAGE_KEY = 'gh_shift_gas_webhook_url_v1';
+    const DEFAULT_ADMIN_PIN = '1234';
 
     const ROLE_LABELS = {
       staff: '常勤',
@@ -81,36 +161,75 @@
       caregiver: '非常勤（世話人）',
     };
 
+    const POSITION_LABELS = {
+      none: '',
+      manager: '管理者',
+      chief: '主任',
+      leader: 'リーダー',
+    };
+
+    const IRREGULAR_SHIFTS = ['早', 'は遅', '遅', '夜', 'パ夜', '明/夜', '明/パ夜'];
+    const NIGHT_SHIFTS = ['夜', 'パ夜', '明/夜', '明/パ夜'];
+    const isNightShift = (sh) => NIGHT_SHIFTS.includes(sh);
+    const isStaffPosition = (staff) => staff.position && staff.position !== 'none';
+    const isCaregiverLikeRole = (role) => role === 'caregiver' || role === 'part_caregiver';
+
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-    const GAS_URL_STORAGE_KEY = 'gh_shift_gas_webhook_url_v1';
-    const ADMIN_PIN_STORAGE_KEY = 'gh_shift_admin_pin_v1';
 
-    const INITIAL_STAFF = [
-      { id: 'st_1', name: 'おおで', role: 'staff', homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '早', 'は遅', '遅'], maxShiftsPerMonth: 22, note: '管理者' },
-      { id: 'st_2', name: 'えびな', role: 'staff', homes: ['hachimitsu'], allowedShifts: ['早', 'は遅', '遅', '日'], maxShiftsPerMonth: 22, note: '主任' },
-      { id: 'st_3', name: 'ごとう', role: 'staff', homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], maxShiftsPerMonth: 22, note: 'リーダー' },
-      { id: 'st_4', name: 'ふじた', role: 'staff', homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], maxShiftsPerMonth: 22, note: '' },
-      { id: 'st_5', name: 'いしい', role: 'staff', homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['早', 'は遅', '遅', '日'], maxShiftsPerMonth: 22, note: '' },
-      { id: 'st_6', name: 'さいとう', role: 'part_staff', homes: ['hachimitsu'], allowedShifts: ['日'], maxShiftsPerMonth: 20, note: '非常勤' },
-      { id: 'st_7', name: 'おおもり', role: 'part_staff', homes: ['hachimitsu'], allowedShifts: ['日', '夜'], maxShiftsPerMonth: 20, note: '' },
-      { id: 'st_8', name: 'きむら', role: 'part_caregiver', homes: ['hachimitsu', 'jagaimo', 'tamanegi', 'kabocha', 'pumpkin'], allowedShifts: ['日', '夜', 'パ夜'], maxShiftsPerMonth: 22, note: '兼務' },
-      { id: 'st_9', name: 'あつみ', role: 'caregiver', homes: ['jagaimo', 'kabocha', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], maxShiftsPerMonth: 22, note: '' },
-      { id: 'st_10', name: 'きよこ', role: 'caregiver', homes: ['kabocha', 'jagaimo', 'pumpkin'], allowedShifts: ['夜', 'パ夜', '日'], maxShiftsPerMonth: 22, note: '' },
-    ];
+    const normalizeWeekdayState = (val) => {
+      if (val === 'O' || val === 'T' || val === 'X') return val;
+      if (val === true) return 'O';
+      return 'X';
+    };
 
-    function detectInitialYearMonth() {
+    const getWeekdayState = (staff, dow) => {
+      const map = staff?.weekdayAvailability;
+      if (map && typeof map === 'object' && Object.prototype.hasOwnProperty.call(map, dow)) {
+        return normalizeWeekdayState(map[dow]);
+      }
+      if (Array.isArray(staff?.allowedWeekdays)) {
+        return staff.allowedWeekdays.includes(dow) ? 'O' : 'X';
+      }
+      return 'O';
+    };
+
+    const cycleWeekdayState = (currentState) => {
+      const normalized = normalizeWeekdayState(currentState);
+      if (normalized === 'O') return 'T';
+      if (normalized === 'T') return 'X';
+      return 'O';
+    };
+
+    const WEEKDAY_STATE_META = {
+      O: { symbol: '〇', label: '勤務可', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+      T: { symbol: '△', label: '調整可', badge: 'bg-amber-100 text-amber-950 border-amber-400' },
+      X: { symbol: '×', label: '勤務不可', badge: 'bg-slate-100 text-slate-400 border-slate-200' },
+    };
+
+    const LEGAL_HOURS_LIMIT = {
+      28: 160.0,
+      29: 165.7,
+      30: 171.4,
+      31: 177.1,
+    };
+
+    function parseYearMonthParams() {
       try {
         const sp = new URLSearchParams(window.location.search || '');
         const hashRaw = String(window.location.hash || '').replace(/^#/, '');
         const hp = new URLSearchParams(hashRaw.includes('?') ? hashRaw.split('?')[1] : hashRaw);
-        const ym = (sp.get('ym') || hp.get('ym') || '').trim();
-        const m = /^(\d{4})-(\d{1,2})$/.exec(ym);
-        if (m) {
-          const y = parseInt(m[1], 10);
-          const mo = parseInt(m[2], 10);
-          if (y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12) return { year: y, month: mo };
+        const ymRaw = (sp.get('ym') || hp.get('ym') || '').trim();
+        const match = /^(\d{4})-(\d{1,2})$/.exec(ymRaw);
+        if (match) {
+          const y = parseInt(match[1], 10);
+          const m = parseInt(match[2], 10);
+          if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
+            return { year: y, month: m };
+          }
         }
-      } catch {}
+      } catch {
+        // 無視
+      }
       return { year: 2026, month: 5 };
     }
 
@@ -118,12 +237,86 @@
       try {
         const sp = new URLSearchParams(window.location.search || '');
         return sp.get('view') === 'staff' || window.location.hash === '#staff';
-      } catch {}
+      } catch {
+        return false;
+      }
+    }
+
+    function isJapaneseHoliday(year, month, day) {
+      const nthMonday = (m, n) => {
+        const firstDow = new Date(year, m - 1, 1).getDay();
+        const offset = (8 - firstDow) % 7;
+        return 1 + offset + (n - 1) * 7;
+      };
+      const vernalEquinox = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+      const autumnalEquinox = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+
+      const checkRawHoliday = (y, m, d) => {
+        if (m === 1 && d === 1) return true;
+        if (m === 1 && d === nthMonday(1, 2)) return true;
+        if (m === 2 && d === 11) return true;
+        if (m === 2 && d === 23) return true;
+        if (m === 3 && d === vernalEquinox) return true;
+        if (m === 4 && d === 29) return true;
+        if (m === 5 && (d === 3 || d === 4 || d === 5)) return true;
+        if (m === 7 && d === nthMonday(7, 3)) return true;
+        if (m === 8 && d === 11) return true;
+        if (m === 9 && d === nthMonday(9, 3)) return true;
+        if (m === 9 && d === autumnalEquinox) return true;
+        if (m === 10 && d === nthMonday(10, 2)) return true;
+        if (m === 11 && (d === 3 || d === 23)) return true;
+        return false;
+      };
+
+      if (checkRawHoliday(year, month, day)) return true;
+      const dow = new Date(year, month - 1, day).getDay();
+      if (dow !== 0) {
+        let prev = new Date(year, month - 1, day - 1);
+        while (prev.getFullYear() === year && prev.getMonth() === month - 1) {
+          const pm = prev.getMonth() + 1;
+          const pd = prev.getDate();
+          const pdow = prev.getDay();
+          if (!checkRawHoliday(year, pm, pd)) break;
+          if (pdow === 0) return true;
+          prev = new Date(year, month - 1, pd - 1);
+        }
+      }
       return false;
     }
 
+    async function fetchWithBackoff(url, payload, maxRetries = 2) {
+      let lastError;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise(resolve => setTimeout(resolve, 600 * Math.pow(2, attempt)));
+              continue;
+            }
+          }
+          return response;
+        } catch (err) {
+          lastError = err;
+          if (attempt < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, 600 * Math.pow(2, attempt)));
+          }
+        }
+      }
+      throw lastError || new Error('ネットワーク通信に失敗しました');
+    }
+
+    // ==========================================
+    // メインアプリケーション
+    // ==========================================
     function ShiftManagerInner() {
-      const initialYM = useMemo(() => detectInitialYearMonth(), []);
+      const initialYM = useMemo(() => parseYearMonthParams(), []);
+      const initialStaffOnly = useMemo(() => detectStaffOnlyFromUrl(), []);
+
       const [year, setYear] = useState(initialYM.year);
       const [month, setMonth] = useState(initialYM.month);
       const [activeTab, setActiveTab] = useState('hachimitsu');
@@ -131,83 +324,112 @@
       const [schedules, setSchedules] = useState({});
       const [requests, setRequests] = useState({});
       const [portalNotes, setPortalNotes] = useState({});
-      const [isStaffOnlyView, setIsStaffOnlyView] = useState(() => detectStaffOnlyFromUrl());
-      const [isAdminUnlocked, setIsAdminUnlocked] = useState(() => !detectStaffOnlyFromUrl());
+      const [monthlyHolidays, setMonthlyHolidays] = useState(INITIAL_MONTHLY_HOLIDAYS);
+
+      const [isStaffPortalMode, setIsStaffPortalMode] = useState(initialStaffOnly);
+      const [isStaffOnlyView, setIsStaffOnlyView] = useState(initialStaffOnly);
+      const [isAdminUnlocked, setIsAdminUnlocked] = useState(!initialStaffOnly);
       const [selectedPortalStaffId, setSelectedPortalStaffId] = useState('');
       const [selectedPortalCode, setSelectedPortalCode] = useState('希');
       const [submittedBanner, setSubmittedBanner] = useState(false);
-      const [toast, setToast] = useState(null);
-      const [pinInput, setPinInput] = useState('');
-      const [pinError, setPinError] = useState('');
-      const fileInputRef = useRef(null);
 
       const [adminPin, setAdminPin] = useState(() => {
-        try { return localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || '1234'; } catch { return '1234'; }
+        try { return window.localStorage.getItem(ADMIN_PIN_STORAGE_KEY) || DEFAULT_ADMIN_PIN; } catch { return DEFAULT_ADMIN_PIN; }
       });
       const [gasWebhookUrl, setGasWebhookUrl] = useState(() => {
-        try { return localStorage.getItem(GAS_URL_STORAGE_KEY) || ''; } catch { return ''; }
+        try { return window.localStorage.getItem(GAS_URL_STORAGE_KEY) || ''; } catch { return ''; }
+      });
+      const [isSyncingSheets, setIsSyncingSheets] = useState(false);
+      const [pinInput, setPinInput] = useState('');
+      const [pinError, setPinError] = useState('');
+      const [toast, setToast] = useState(null);
+      const [locationDisplayMode, setLocationDisplayMode] = useState('table');
+      const fileInputRef = useRef(null);
+
+      // AIトークンゲージ
+      const [aiPrompt, setAiPrompt] = useState('');
+      const [aiMessages, setAiMessages] = useState([]);
+      const [aiLoading, setAiLoading] = useState(false);
+      const [aiError, setAiError] = useState('');
+      const [monthlyTokenLimit, setMonthlyTokenLimit] = useState(DEFAULT_MONTHLY_FREE_TOKENS);
+      const [tokenUsageByMonth, setTokenUsageByMonth] = useState(() => {
+        try {
+          const saved = window.localStorage.getItem(AI_STORAGE_KEY);
+          if (saved) return JSON.parse(saved) || {};
+        } catch {}
+        return {};
       });
 
       const monthKey = `${year}-${month}`;
       const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
+      const legalHoursLimit = LEGAL_HOURS_LIMIT[daysInMonth] || 171.4;
+      const currentHolidayQuota = monthlyHolidays[monthKey] ?? 10;
+      const currentMonthSchedule = schedules[monthKey] || {};
+      const currentMonthRequests = requests[monthKey] || {};
+
       const calendarDays = useMemo(() => {
         return Array.from({ length: daysInMonth }, (_, i) => {
           const day = i + 1;
           const dateObj = new Date(year, month - 1, day);
           const dayOfWeek = dateObj.getDay();
+          const isHoliday = isJapaneseHoliday(year, month, day);
           return {
             day,
             dayOfWeek,
             weekdayName: WEEKDAYS[dayOfWeek],
             isSunday: dayOfWeek === 0,
             isSaturday: dayOfWeek === 6,
+            isHoliday,
+            isSunOrHol: dayOfWeek === 0 || isHoliday,
           };
         });
       }, [year, month, daysInMonth]);
 
       const showToast = (message, type = 'info') => {
         setToast({ message, type });
-        setTimeout(() => setToast(null), 3000);
+        setTimeout(() => setToast(null), 3200);
       };
 
+      // URLパラメータ同期（ym / gas / view）
       useEffect(() => {
-        const syncFromUrl = () => {
+        const applyUrl = () => {
           try {
             const sp = new URLSearchParams(window.location.search || '');
             const hashRaw = String(window.location.hash || '').replace(/^#/, '');
             const hp = new URLSearchParams(hashRaw.includes('?') ? hashRaw.split('?')[1] : hashRaw);
             const ym = (sp.get('ym') || hp.get('ym') || '').trim();
-            const m = /^(\d{4})-(\d{1,2})$/.exec(ym);
-            if (m) {
-              const y = parseInt(m[1], 10);
-              const mo = parseInt(m[2], 10);
-              if (y >= 2000 && y <= 2100 && mo >= 1 && mo <= 12) {
+            const match = /^(\d{4})-(\d{1,2})$/.exec(ym);
+            if (match) {
+              const y = parseInt(match[1], 10);
+              const m = parseInt(match[2], 10);
+              if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
                 setYear(y);
-                setMonth(mo);
+                setMonth(m);
               }
             }
             const gas = sp.get('gas') || hp.get('gas');
             if (gas && /^https:\/\//i.test(gas)) {
               setGasWebhookUrl(gas);
-              try { localStorage.setItem(GAS_URL_STORAGE_KEY, gas); } catch {}
+              try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, gas); } catch {}
             }
-            if (sp.get('view') === 'staff') {
+            if (sp.get('view') === 'staff' || window.location.hash === '#staff') {
               setIsStaffOnlyView(true);
+              setIsStaffPortalMode(true);
               setIsAdminUnlocked(false);
             }
           } catch {}
         };
-        syncFromUrl();
-        window.addEventListener('hashchange', syncFromUrl);
-        window.addEventListener('popstate', syncFromUrl);
+        applyUrl();
+        window.addEventListener('hashchange', applyUrl);
+        window.addEventListener('popstate', applyUrl);
         return () => {
-          window.removeEventListener('hashchange', syncFromUrl);
-          window.removeEventListener('popstate', syncFromUrl);
+          window.removeEventListener('hashchange', applyUrl);
+          window.removeEventListener('popstate', applyUrl);
         };
       }, []);
 
-      const getShift = (staffId, day, locId) => (schedules[monthKey] || {})[`${staffId}_${day}_${locId}`] || '';
-      const getRequest = (staffId, day) => (requests[monthKey] || {})[`${staffId}_${day}`] || '';
+      const getShift = (staffId, day, locId) => currentMonthSchedule[`${staffId}_${day}_${locId}`] || '';
+      const getRequest = (staffId, day) => currentMonthRequests[`${staffId}_${day}`] || '';
 
       const cycleShift = (staffId, day, locId) => {
         const opts = ['', '早', 'は遅', '遅', '日', '夜', 'パ夜', '明', '休', '希', '有'];
@@ -223,25 +445,70 @@
       };
 
       const handleAutoGenerate = () => {
-        const nextMonth = {};
+        const nextMonth = { ...currentMonthSchedule };
         const hStaff = staffList.filter(s => s.homes.includes('hachimitsu'));
-        calendarDays.forEach(({ day, isSaturday, isSunday }) => {
+        calendarDays.forEach(({ day, isSaturday, isSunOrHol }) => {
           hStaff.forEach((st, idx) => {
             const req = getRequest(st.id, day);
+            const key = `${st.id}_${day}_hachimitsu`;
+            if (nextMonth[key]) return;
             if (req === '希' || req === '有') {
-              nextMonth[`${st.id}_${day}_hachimitsu`] = req;
+              nextMonth[key] = req;
               return;
             }
-            if (isSunday || isSaturday) {
-              nextMonth[`${st.id}_${day}_hachimitsu`] = idx === 0 ? '日' : '休';
+            if (isSunOrHol || isSaturday) {
+              nextMonth[key] = idx === 0 ? '日' : '休';
             } else {
-              const slot = ['早', 'は遅', '遅', '日', '日'][idx % 5];
-              nextMonth[`${st.id}_${day}_hachimitsu`] = slot;
+              nextMonth[key] = ['早', 'は遅', '遅', '日', '日'][idx % 5];
             }
           });
         });
         setSchedules(prev => ({ ...prev, [monthKey]: nextMonth }));
         showToast(`${year}年${month}月の下書きを作成しました。`, 'success');
+      };
+
+      const handleImportFromSheets = async () => {
+        const endpoint = gasWebhookUrl.trim();
+        if (!endpoint) {
+          showToast('先にGAS WebアプリURLを入力してください。', 'error');
+          return;
+        }
+        setIsSyncingSheets(true);
+        try {
+          const sep = endpoint.includes('?') ? '&' : '?';
+          const res = await fetch(`${endpoint}${sep}monthKey=${encodeURIComponent(monthKey)}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (!data || data.ok === false || !Array.isArray(data.items)) {
+            throw new Error(data?.error || 'データ形式エラー');
+          }
+          let count = 0;
+          setRequests(prev => {
+            const nextReq = { ...(prev[monthKey] || {}) };
+            data.items.forEach(item => {
+              if (item.monthKey && item.monthKey !== monthKey) return;
+              const sId = String(item.staffId || '').trim();
+              if (!sId) return;
+              count++;
+              Object.keys(nextReq).forEach(k => { if (k.startsWith(`${sId}_`)) delete nextReq[k]; });
+              Object.entries(item.requests || {}).forEach(([d, v]) => { if (v) nextReq[`${sId}_${d}`] = v; });
+            });
+            return { ...prev, [monthKey]: nextReq };
+          });
+          setPortalNotes(prev => {
+            const nextNotes = { ...prev };
+            data.items.forEach(item => {
+              if (item.monthKey && item.monthKey !== monthKey) return;
+              if (item.staffId) nextNotes[`${monthKey}_${item.staffId}`] = String(item.note || '');
+            });
+            return nextNotes;
+          });
+          showToast(`スプレッドシートから ${count}名分を読み込みました。`, 'success');
+        } catch (err) {
+          showToast(`読込エラー: ${err.message}`, 'error');
+        } finally {
+          setIsSyncingSheets(false);
+        }
       };
 
       const staffShareUrl = useMemo(() => {
@@ -260,9 +527,51 @@
       const copyUrl = (url, label) => {
         try {
           navigator.clipboard?.writeText(url).catch(() => {});
-          showToast(`${label}をコピーしました`, 'success');
+          const temp = document.createElement('input');
+          temp.value = url;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast(`${label}をコピーしました。`, 'success');
         } catch {
           showToast(url, 'info');
+        }
+      };
+
+      const currentMonthTokens = tokenUsageByMonth[monthKey] || 0;
+      const tokenUsagePercent = Math.min(100, Number(((currentMonthTokens / Math.max(1, monthlyTokenLimit)) * 100).toFixed(1)));
+      const isTokenLimitReached = tokenUsagePercent >= 100;
+
+      const handleSendAi = async (presetText) => {
+        const q = (typeof presetText === 'string' ? presetText : aiPrompt).trim();
+        if (!q || aiLoading || isTokenLimitReached) return;
+        setAiError('');
+        setAiLoading(true);
+        if (typeof presetText !== 'string') setAiPrompt('');
+        setAiMessages(prev => [...prev, { role: 'user', text: q }]);
+
+        const promptText = `対象: ${year}年${month}月（${daysInMonth}日）、公休目標${currentHolidayQuota}日、上限${legalHoursLimit}h。相談: ${q}`;
+        const estTokens = Math.max(1, Math.ceil(promptText.length * 0.85));
+
+        try {
+          const res = await fetchWithBackoff(
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=',
+            { contents: [{ role: 'user', parts: [{ text: promptText }] }] }
+          );
+          if (!res.ok) throw new Error(`APIエラー (${res.status})`);
+          const data = await res.json();
+          const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join('\n') || '回答を生成できませんでした。';
+          setAiMessages(prev => [...prev, { role: 'model', text: reply }]);
+          setTokenUsageByMonth(prev => {
+            const next = { ...prev, [monthKey]: (prev[monthKey] || 0) + estTokens + Math.ceil(reply.length * 0.85) };
+            try { window.localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(next)); } catch {}
+            return next;
+          });
+        } catch (err) {
+          setAiError(err.message);
+        } finally {
+          setAiLoading(false);
         }
       };
 
@@ -298,17 +607,9 @@
                 <h2 className="text-xl font-bold">{year}年{month}月 希望休・勤務可能日</h2>
               </div>
               <div className="flex items-center gap-1 bg-white/15 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => (month === 1 ? (setYear(y => y - 1), setMonth(12)) : setMonth(m => m - 1))}
-                  className="px-2.5 py-1 hover:bg-white/20 rounded-lg text-xs font-bold"
-                >◀ 前月</button>
+                <button type="button" onClick={() => (month === 1 ? (setYear(y => y - 1), setMonth(12)) : setMonth(m => m - 1))} className="px-2.5 py-1 hover:bg-white/20 rounded-lg text-xs font-bold cursor-pointer">◀ 前月</button>
                 <span className="px-2 text-xs font-bold">{year}/{month}</span>
-                <button
-                  type="button"
-                  onClick={() => (month === 12 ? (setYear(y => y + 1), setMonth(1)) : setMonth(m => m + 1))}
-                  className="px-2.5 py-1 hover:bg-white/20 rounded-lg text-xs font-bold"
-                >翌月 ▶</button>
+                <button type="button" onClick={() => (month === 12 ? (setYear(y => y + 1), setMonth(1)) : setMonth(m => m + 1))} className="px-2.5 py-1 hover:bg-white/20 rounded-lg text-xs font-bold cursor-pointer">翌月 ▶</button>
               </div>
             </div>
 
@@ -323,7 +624,7 @@
                         key={st.id}
                         type="button"
                         onClick={() => { setSelectedPortalStaffId(st.id); setSubmittedBanner(false); }}
-                        className={`p-3 rounded-xl border text-left ${sel ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-50 hover:bg-indigo-50 border-slate-200'}`}
+                        className={`p-3 rounded-xl border text-left cursor-pointer ${sel ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-50 hover:bg-indigo-50 border-slate-200'}`}
                       >
                         <div className="font-bold text-sm">{st.name}</div>
                         <div className={`text-[10px] ${sel ? 'text-indigo-100' : 'text-slate-500'}`}>{ROLE_LABELS[st.role]}</div>
@@ -347,7 +648,7 @@
                           key={code}
                           type="button"
                           onClick={() => setSelectedPortalCode(code)}
-                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold ${
+                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                             selectedPortalCode === code
                               ? 'bg-slate-900 text-white border-slate-900 ring-2 ring-indigo-400'
                               : SHIFT_META[code]?.badge || 'bg-white'
@@ -374,7 +675,7 @@
                           key={cell.key}
                           type="button"
                           onClick={() => applyPaletteToDay(day)}
-                          className={`min-h-[72px] p-2 rounded-xl border flex flex-col justify-between items-center ${
+                          className={`min-h-[72px] p-2 rounded-xl border flex flex-col justify-between items-center cursor-pointer ${
                             val ? SHIFT_META[val]?.badge || 'bg-indigo-50 border-indigo-300' : isSunday ? 'bg-rose-50/40 border-rose-200' : isSaturday ? 'bg-sky-50/40 border-sky-200' : 'bg-white border-slate-200'
                           }`}
                         >
@@ -406,6 +707,11 @@
                         setSubmittedBanner(true);
                         if (gasWebhookUrl.trim()) {
                           try {
+                            const prefix = `${activeStaff.id}_`;
+                            const staffReq = {};
+                            Object.entries(currentMonthRequests).forEach(([k, v]) => {
+                              if (k.startsWith(prefix) && v) staffReq[k.slice(prefix.length)] = v;
+                            });
                             await fetch(gasWebhookUrl.trim(), {
                               method: 'POST',
                               mode: 'no-cors',
@@ -414,6 +720,7 @@
                                 monthKey,
                                 staffId: activeStaff.id,
                                 staffName: activeStaff.name,
+                                requests: staffReq,
                                 note: portalNotes[`${monthKey}_${activeStaff.id}`] || '',
                               }),
                             });
@@ -421,7 +728,7 @@
                         }
                         showToast(`${activeStaff.name} さんの希望を反映しました。`, 'success');
                       }}
-                      className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold"
+                      className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold cursor-pointer"
                     >
                       この内容で提出・反映する
                     </button>
@@ -441,18 +748,72 @@
       const renderGrid = (locId) => {
         const loc = LOCATIONS.find(l => l.id === locId);
         const targetStaff = staffList.filter(s => s.homes.includes(locId));
+
+        if (locationDisplayMode === 'calendar') {
+          const firstDow = calendarDays[0]?.dayOfWeek ?? 0;
+          const calSlots = [
+            ...Array.from({ length: firstDow }, (_, i) => ({ type: 'empty', key: `e_${i}` })),
+            ...calendarDays.map(d => ({ type: 'day', key: `d_${d.day}`, data: d })),
+          ];
+          return (
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+              <div className={`px-4 py-3 border-b flex items-center justify-between ${loc.color}`}>
+                <span className="font-bold">{loc.name} 勤務カレンダー（{year}年{month}月）</span>
+                <div className="inline-flex rounded-lg bg-white/80 p-0.5 border border-slate-300 text-xs">
+                  <button type="button" onClick={() => setLocationDisplayMode('table')} className="px-3 py-1 rounded-md font-bold text-slate-700 cursor-pointer">一覧表</button>
+                  <button type="button" onClick={() => setLocationDisplayMode('calendar')} className="px-3 py-1 rounded-md font-bold bg-slate-800 text-white cursor-pointer">カレンダー</button>
+                </div>
+              </div>
+              <div className="p-4 grid grid-cols-7 gap-2">
+                {WEEKDAYS.map((w, i) => (
+                  <div key={w} className={`py-2 text-center rounded-lg text-xs font-bold ${i === 0 ? 'bg-rose-50 text-rose-700' : i === 6 ? 'bg-sky-50 text-sky-700' : 'bg-slate-100'}`}>{w}</div>
+                ))}
+                {calSlots.map(slot => {
+                  if (slot.type === 'empty') return <div key={slot.key} className="min-h-[110px] rounded-lg bg-slate-50" />;
+                  const { day, weekdayName, isSunday, isSaturday, isHoliday } = slot.data;
+                  const items = targetStaff
+                    .map(st => ({ name: st.name, sh: getShift(st.id, day, locId) }))
+                    .filter(x => x.sh && !['休', '希', '有'].includes(x.sh));
+                  return (
+                    <div key={slot.key} className={`min-h-[110px] p-2 rounded-lg border ${isSunday || isHoliday ? 'bg-rose-50/40 border-rose-200' : isSaturday ? 'bg-sky-50/40 border-sky-200' : 'bg-white border-slate-200'}`}>
+                      <div className="flex justify-between text-xs font-bold border-b pb-1 mb-1">
+                        <span>{day}日</span>
+                        <span>{isHoliday && !isSunday ? `${weekdayName}祝` : weekdayName}</span>
+                      </div>
+                      <div className="space-y-1">
+                        {items.map((it, idx) => (
+                          <div key={idx} className="flex justify-between items-center text-xs">
+                            <span className="font-bold truncate">{it.name}</span>
+                            <span className={`px-1.5 py-0.5 rounded border text-[10px] font-bold ${SHIFT_META[it.sh]?.badge || 'bg-slate-100'}`}>{it.sh}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className={`px-4 py-3 border-b font-bold ${loc.color}`}>{loc.name} 勤務表</div>
+            <div className={`px-4 py-3 border-b flex items-center justify-between ${loc.color}`}>
+              <span className="font-bold">{loc.name} 勤務表</span>
+              <div className="inline-flex rounded-lg bg-white/80 p-0.5 border border-slate-300 text-xs">
+                <button type="button" onClick={() => setLocationDisplayMode('table')} className="px-3 py-1 rounded-md font-bold bg-slate-800 text-white cursor-pointer">一覧表</button>
+                <button type="button" onClick={() => setLocationDisplayMode('calendar')} className="px-3 py-1 rounded-md font-bold text-slate-700 cursor-pointer">カレンダー</button>
+              </div>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-100 border-b">
-                    <th className="sticky left-0 bg-slate-100 p-2 text-left border-r min-w-[120px]">氏名</th>
+                    <th className="sticky left-0 bg-slate-100 p-2 text-left border-r min-w-[130px]">氏名</th>
                     {calendarDays.map(d => (
-                      <th key={d.day} className={`p-1.5 border-r min-w-[34px] ${d.isSunday ? 'bg-rose-50 text-rose-700' : d.isSaturday ? 'bg-sky-50 text-sky-700' : ''}`}>
+                      <th key={d.day} className={`p-1.5 border-r min-w-[34px] ${d.isSunday || d.isHoliday ? 'bg-rose-50 text-rose-700' : d.isSaturday ? 'bg-sky-50 text-sky-700' : ''}`}>
                         <div>{d.day}</div>
-                        <div className="text-[9px]">{d.weekdayName}</div>
+                        <div className="text-[9px]">{d.isHoliday && !d.isSunday ? `${d.weekdayName}祝` : d.weekdayName}</div>
                       </th>
                     ))}
                   </tr>
@@ -464,11 +825,7 @@
                       {calendarDays.map(d => {
                         const sh = getShift(st.id, d.day, locId);
                         return (
-                          <td
-                            key={d.day}
-                            onClick={() => cycleShift(st.id, d.day, locId)}
-                            className="p-0.5 border-r text-center cursor-pointer select-none"
-                          >
+                          <td key={d.day} onClick={() => cycleShift(st.id, d.day, locId)} className="p-0.5 border-r text-center cursor-pointer select-none">
                             <div className={`py-1 rounded border text-[10px] font-bold ${sh ? SHIFT_META[sh]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>
                               {sh || '・'}
                             </div>
@@ -484,15 +841,74 @@
         );
       };
 
+      const renderRequestsSummary = () => (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-pink-50 border-b border-pink-200 font-bold text-pink-950">
+            {year}年{month}月 希望休・勤務可能日 集計表
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100 border-b">
+                  <th className="sticky left-0 bg-slate-100 p-2 text-left border-r min-w-[130px]">氏名</th>
+                  {calendarDays.map(d => (
+                    <th key={d.day} className={`p-1.5 border-r min-w-[34px] ${d.isSunday || d.isHoliday ? 'bg-rose-50 text-rose-700' : d.isSaturday ? 'bg-sky-50 text-sky-700' : ''}`}>
+                      <div>{d.day}</div>
+                      <div className="text-[9px]">{d.weekdayName}</div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {staffList.map(st => (
+                  <tr key={st.id} className="border-b hover:bg-slate-50">
+                    <td className="sticky left-0 bg-white p-2 font-bold border-r">{st.name}</td>
+                    {calendarDays.map(d => {
+                      const req = getRequest(st.id, d.day);
+                      return (
+                        <td key={d.day} className="p-0.5 border-r text-center">
+                          <div className={`py-1 rounded border text-[10px] font-bold ${req ? SHIFT_META[req]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>
+                            {req || '・'}
+                          </div>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+
       const renderRules = () => (
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <h3 className="font-bold text-base text-slate-800">スタッフ・約束事設定</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
+              <SettingsIcon className="w-5 h-5 text-slate-600" />
+              スタッフ・約束事設定
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                const id = `st_${Date.now()}`;
+                setStaffList(prev => [...prev, { id, name: '新規 スタッフ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['jagaimo'], allowedShifts: ['夜'], allowedWeekdays: [0,1,2,3,4,5,6], fixedDays: {}, maxShiftsPerMonth: 12, allowNightAfterOff: true, note: '' }]);
+                showToast('スタッフを追加しました。', 'success');
+              }}
+              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold cursor-pointer"
+            >
+              ＋ スタッフ追加
+            </button>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 border-b text-left">
                   <th className="p-2">氏名</th>
                   <th className="p-2">区分</th>
+                  <th className="p-2">役職</th>
+                  <th className="p-2">担当拠点</th>
+                  <th className="p-2">勤務可能曜日</th>
                   <th className="p-2">月間上限</th>
                   <th className="p-2">備考</th>
                 </tr>
@@ -500,8 +916,61 @@
               <tbody>
                 {staffList.map(st => (
                   <tr key={st.id} className="border-b">
-                    <td className="p-2 font-bold">{st.name}</td>
+                    <td className="p-2 font-bold">
+                      <input
+                        type="text"
+                        value={st.name}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, name: e.target.value } : x))}
+                        className="w-24 px-2 py-1 border rounded"
+                      />
+                    </td>
                     <td className="p-2">{ROLE_LABELS[st.role]}</td>
+                    <td className="p-2">{POSITION_LABELS[st.position] || '-'}</td>
+                    <td className="p-2">
+                      <div className="flex flex-wrap gap-1">
+                        {LOCATIONS.map(l => {
+                          const active = st.homes.includes(l.id);
+                          return (
+                            <button
+                              key={l.id}
+                              type="button"
+                              onClick={() => setStaffList(prev => prev.map(x => {
+                                if (x.id !== st.id) return x;
+                                const nextHomes = active ? x.homes.filter(h => h !== l.id) : [...x.homes, l.id];
+                                return { ...x, homes: nextHomes.length ? nextHomes : [l.id] };
+                              }))}
+                              className={`px-1.5 py-0.5 rounded border text-[10px] cursor-pointer ${active ? l.color + ' font-bold' : 'bg-white text-slate-400'}`}
+                            >
+                              {l.name.split('（')[0]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td className="p-2">
+                      <div className="flex gap-1">
+                        {WEEKDAYS.map((w, dow) => {
+                          const state = getWeekdayState(st, dow);
+                          const meta = WEEKDAY_STATE_META[state] || WEEKDAY_STATE_META.O;
+                          return (
+                            <button
+                              key={dow}
+                              type="button"
+                              onClick={() => setStaffList(prev => prev.map(x => {
+                                if (x.id !== st.id) return x;
+                                const map = { 0:'O',1:'O',2:'O',3:'O',4:'O',5:'O',6:'O' };
+                                for (let d = 0; d < 7; d++) map[d] = getWeekdayState(x, d);
+                                map[dow] = cycleWeekdayState(map[dow]);
+                                return { ...x, weekdayAvailability: map, allowedWeekdays: [0,1,2,3,4,5,6].filter(d => map[d] !== 'X') };
+                              }))}
+                              className={`px-1 py-0.5 rounded border text-[10px] font-bold cursor-pointer ${meta.badge}`}
+                            >
+                              {w}{meta.symbol}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
                     <td className="p-2">{st.maxShiftsPerMonth}日</td>
                     <td className="p-2 text-slate-600">{st.note || '-'}</td>
                   </tr>
@@ -525,6 +994,7 @@
                     if (pinInput.trim() === adminPin) {
                       setIsAdminUnlocked(true);
                       setIsStaffOnlyView(false);
+                      setIsStaffPortalMode(false);
                       setPinError('');
                     } else {
                       setPinError('PINが正しくありません');
@@ -533,7 +1003,7 @@
                   className="flex items-center gap-1.5 text-xs"
                 >
                   <input type="password" value={pinInput} onChange={e => setPinInput(e.target.value)} placeholder="管理者PIN" className="w-24 px-2 py-1 border rounded-lg" />
-                  <button type="submit" className="px-3 py-1 bg-slate-800 text-white rounded-lg font-bold">管理者解除</button>
+                  <button type="submit" className="px-3 py-1 bg-slate-800 text-white rounded-lg font-bold cursor-pointer">管理者解除</button>
                 </form>
               </div>
               {pinError && <div className="max-w-4xl mx-auto text-xs text-rose-600 font-bold mt-1">{pinError}</div>}
@@ -546,28 +1016,30 @@
       return (
         <div className="min-h-screen pb-12">
           {toast && <div className="fixed top-4 right-4 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg">{toast.message}</div>}
-          <header className="bg-white border-b px-4 py-3 sticky top-0 z-30 shadow-xs">
+          <header className="bg-white border-b px-4 py-3 sticky top-0 z-30 shadow-xs no-print">
             <div className="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <h1 className="font-bold text-base sm:text-lg">グループホーム・短期入所 勤務表作成</h1>
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border">
-                  <button type="button" onClick={() => (month === 1 ? (setYear(y => y - 1), setMonth(12)) : setMonth(m => m - 1))} className="px-2 py-1 text-xs font-bold">◀</button>
+                  <button type="button" onClick={() => (month === 1 ? (setYear(y => y - 1), setMonth(12)) : setMonth(m => m - 1))} className="px-2 py-1 text-xs font-bold cursor-pointer">◀</button>
                   <span className="px-2 text-xs font-bold">{year}年 {month}月</span>
-                  <button type="button" onClick={() => (month === 12 ? (setYear(y => y + 1), setMonth(1)) : setMonth(m => m + 1))} className="px-2 py-1 text-xs font-bold">▶</button>
+                  <button type="button" onClick={() => (month === 12 ? (setYear(y => y + 1), setMonth(1)) : setMonth(m => m + 1))} className="px-2 py-1 text-xs font-bold cursor-pointer">▶</button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <button type="button" onClick={() => copyUrl(staffShareUrl, 'スタッフ用URL')} className="px-3 py-1.5 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-lg font-bold">スタッフ用URLコピー</button>
-                <button type="button" onClick={() => { setIsStaffOnlyView(true); setIsAdminUnlocked(false); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg font-bold">スタッフ公開画面</button>
-                <button type="button" onClick={handleAutoGenerate} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-bold">約束事から自動作成</button>
+                <button type="button" onClick={() => copyUrl(staffShareUrl, 'スタッフ用URL')} className="px-3 py-1.5 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-lg font-bold cursor-pointer">スタッフ用URLコピー</button>
+                <button type="button" onClick={() => { setIsStaffOnlyView(true); setIsStaffPortalMode(true); setIsAdminUnlocked(false); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg font-bold cursor-pointer">スタッフ公開画面</button>
+                <button type="button" onClick={handleAutoGenerate} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-bold cursor-pointer flex items-center gap-1">
+                  <SparklesIcon className="w-3.5 h-3.5" />約束事から自動作成
+                </button>
                 <button type="button" onClick={() => {
-                  const blob = new Blob([JSON.stringify({ year, month, staffList, schedules, requests }, null, 2)], { type: 'application/json' });
+                  const blob = new Blob([JSON.stringify({ year, month, staffList, schedules, requests, monthlyHolidays }, null, 2)], { type: 'application/json' });
                   const a = document.createElement('a');
                   a.href = URL.createObjectURL(blob);
                   a.download = `勤務表_${year}-${month}.json`;
                   a.click();
-                }} className="px-3 py-1.5 bg-white border rounded-lg font-bold">保存(JSON)</button>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-white border rounded-lg font-bold">読込</button>
+                }} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">保存(JSON)</button>
+                <button type="button" onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">読込</button>
                 <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={e => {
                   const f = e.target.files?.[0];
                   if (!f) return;
@@ -578,37 +1050,46 @@
                       if (d.staffList) setStaffList(d.staffList);
                       if (d.schedules) setSchedules(d.schedules);
                       if (d.requests) setRequests(d.requests);
+                      if (d.monthlyHolidays) setMonthlyHolidays(d.monthlyHolidays);
                       showToast('読み込みました', 'success');
                     } catch { showToast('読込失敗', 'error'); }
                   };
                   r.readAsText(f);
                 }} />
+                <button type="button" onClick={() => window.print()} className="px-3 py-1.5 bg-slate-800 text-white rounded-lg font-bold cursor-pointer">印刷</button>
               </div>
             </div>
-            <div className="max-w-[1600px] mx-auto flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t">
-              {LOCATIONS.map(loc => (
-                <button key={loc.id} type="button" onClick={() => setActiveTab(loc.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${activeTab === loc.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600'}`}>{loc.name}</button>
-              ))}
-              <button type="button" onClick={() => setActiveTab('portal')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${activeTab === 'portal' ? 'bg-indigo-700 text-white border-indigo-700' : 'bg-indigo-50 text-indigo-900 border-indigo-200'}`}>スタッフ入力プレビュー</button>
-              <button type="button" onClick={() => setActiveTab('rules')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${activeTab === 'rules' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-900 border-emerald-200'}`}>スタッフ・約束事設定</button>
-            </div>
+
+            {!isStaffPortalMode && (
+              <div className="max-w-[1600px] mx-auto flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t">
+                {LOCATIONS.map(loc => (
+                  <button key={loc.id} type="button" onClick={() => setActiveTab(loc.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === loc.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600'}`}>{loc.name}</button>
+                ))}
+                <button type="button" onClick={() => setActiveTab('requests')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'requests' ? 'bg-pink-700 text-white border-pink-700' : 'bg-pink-50 text-pink-900 border-pink-200'}`}>希望休・勤務可能日集計</button>
+                <button type="button" onClick={() => setActiveTab('rules')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'rules' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-900 border-emerald-200'}`}>スタッフ・約束事設定</button>
+              </div>
+            )}
           </header>
 
           <main className="max-w-[1600px] mx-auto px-4 pt-4 space-y-4">
-            {activeTab === 'portal' ? renderStaffPortal() : activeTab === 'rules' ? renderRules() : renderGrid(activeTab)}
-            <section className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2">
+            {isStaffPortalMode ? renderStaffPortal() : activeTab === 'rules' ? renderRules() : activeTab === 'requests' ? renderRequestsSummary() : renderGrid(activeTab)}
+
+            <section className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold">GAS WebアプリURL:</span>
                 <input
                   type="url"
                   value={gasWebhookUrl}
                   onChange={e => {
                     setGasWebhookUrl(e.target.value);
-                    try { localStorage.setItem(GAS_URL_STORAGE_KEY, e.target.value); } catch {}
+                    try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, e.target.value); } catch {}
                   }}
                   placeholder="https://script.google.com/macros/s/xxxxx/exec"
                   className="w-72 px-2.5 py-1.5 border rounded-lg"
                 />
+                <button type="button" disabled={isSyncingSheets} onClick={handleImportFromSheets} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50">
+                  {isSyncingSheets ? '読込中...' : 'スプレッドシートから読込'}
+                </button>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-bold">管理者PIN:</span>
@@ -617,10 +1098,48 @@
                   value={adminPin}
                   onChange={e => {
                     setAdminPin(e.target.value);
-                    try { localStorage.setItem(ADMIN_PIN_STORAGE_KEY, e.target.value); } catch {}
+                    try { window.localStorage.setItem(ADMIN_PIN_STORAGE_KEY, e.target.value); } catch {}
                   }}
                   className="w-20 px-2 py-1 border rounded-lg font-bold"
                 />
+              </div>
+            </section>
+
+            <section className="bg-white rounded-xl border border-indigo-200 p-4 space-y-3 no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                  <SparklesIcon className="w-4 h-4 text-indigo-600" />
+                  AIシフト相談（{year}年{month}月 無料枠使用率: {tokenUsagePercent}%）
+                </h2>
+                <label className="flex items-center gap-1 text-xs">
+                  <span>上限:</span>
+                  <input type="number" min={10000} step={10000} value={monthlyTokenLimit} onChange={e => setMonthlyTokenLimit(Math.max(10000, parseInt(e.target.value, 10) || DEFAULT_MONTHLY_FREE_TOKENS))} className="w-24 px-2 py-0.5 border rounded text-right font-bold" />
+                </label>
+              </div>
+              <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div className={`h-full ${tokenUsagePercent >= 100 ? 'bg-rose-600' : tokenUsagePercent >= 80 ? 'bg-amber-500' : 'bg-indigo-600'}`} style={{ width: `${tokenUsagePercent}%` }} />
+              </div>
+              {aiMessages.length > 0 && (
+                <div className="max-h-56 overflow-y-auto space-y-2 bg-slate-50 p-3 rounded-xl border text-xs">
+                  {aiMessages.map((m, i) => (
+                    <div key={i} className={`p-2.5 rounded-lg whitespace-pre-wrap ${m.role === 'user' ? 'bg-indigo-600 text-white ml-8' : 'bg-white border mr-4'}`}>{m.text}</div>
+                  ))}
+                </div>
+              )}
+              {aiError && <div className="text-xs font-bold text-rose-600">{aiError}</div>}
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={aiPrompt}
+                  disabled={aiLoading || isTokenLimitReached}
+                  onChange={e => setAiPrompt(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') handleSendAi(); }}
+                  placeholder="例：連勤や夜勤の偏りを減らす調整案を教えて"
+                  className="flex-1 px-3 py-2 border rounded-xl text-xs"
+                />
+                <button type="button" disabled={aiLoading || isTokenLimitReached || !aiPrompt.trim()} onClick={() => handleSendAi()} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40">
+                  {aiLoading ? '相談中...' : 'AIに相談'}
+                </button>
               </div>
             </section>
           </main>
