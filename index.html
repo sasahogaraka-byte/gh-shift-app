@@ -68,6 +68,16 @@
     );
 
     function ShiftManagerInner() {
+      const initialStaffParam = useMemo(() => {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const viewParam = params.get('view') || params.get('mode');
+          return viewParam === 'staff' || window.location.hash === '#staff';
+        } catch {
+          return false;
+        }
+      }, []);
+
       const [year, setYear] = useState(2026);
       const [month, setMonth] = useState(5);
       const [activeTab, setActiveTab] = useState('hachimitsu');
@@ -97,9 +107,9 @@
       const [schedules, setSchedules] = useState({});
       const [requests, setRequests] = useState({});
       const [monthlyHolidays, setMonthlyHolidays] = useState({ '2026-5': 11 });
-      const [isStaffPortalMode, setIsStaffPortalMode] = useState(false);
-      const [isStaffOnlyView, setIsStaffOnlyView] = useState(false);
-      const [isAdminUnlocked, setIsAdminUnlocked] = useState(true);
+      const [isStaffPortalMode, setIsStaffPortalMode] = useState(initialStaffParam);
+      const [isStaffOnlyView, setIsStaffOnlyView] = useState(initialStaffParam);
+      const [isAdminUnlocked, setIsAdminUnlocked] = useState(!initialStaffParam);
       const [adminPin, setAdminPin] = useState('1234');
       const [gasWebhookUrl, setGasWebhookUrl] = useState('');
       const [isSyncingSheets, setIsSyncingSheets] = useState(false);
