@@ -276,6 +276,22 @@
       }
     }
 
+    function detectInitialYearMonthFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const ymParam = params.get('ym');
+        if (ymParam) {
+          const match = /^(\d{4})-(\d{1,2})$/.exec(ymParam.trim());
+          if (match) {
+            const y = parseInt(match[1], 10);
+            const m = parseInt(match[2], 10);
+            if (m >= 1 && m <= 12) return { year: y, month: m };
+          }
+        }
+      } catch {}
+      return { year: 2026, month: 5 };
+    }
+
     async function fetchWithBackoff(url, payload, maxRetries = 2) {
       let lastError;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -307,8 +323,9 @@
     // ==========================================
     function ShiftManagerInner() {
       const initialStaffOnly = detectStaffOnlyFromUrl();
-      const [year, setYear] = useState(2026);
-      const [month, setMonth] = useState(5);
+      const initialYm = detectInitialYearMonthFromUrl();
+      const [year, setYear] = useState(initialYm.year);
+      const [month, setMonth] = useState(initialYm.month);
       const [activeTab, setActiveTab] = useState('hachimitsu');
       const [staffList, setStaffList] = useState(INITIAL_STAFF);
       const [schedules, setSchedules] = useState(INITIAL_SCHEDULES);
@@ -660,11 +677,23 @@
           const params = new URLSearchParams(window.location.search || '');
           const staffParam = params.get('staff');
           const gasParam = params.get('gas');
+          const ymParam = params.get('ym');
           if (gasParam && gasParam.startsWith('https://')) {
             setGasWebhookUrl(gasParam);
             try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, gasParam); } catch {}
           }
           if (staffParam && staffList.some(s => s.id === staffParam)) setSelectedPortalStaffId(staffParam);
+          if (ymParam) {
+            const match = /^(\d{4})-(\d{1,2})$/.exec(ymParam.trim());
+            if (match) {
+              const nextYear = parseInt(match[1], 10);
+              const nextMonth = parseInt(match[2], 10);
+              if (nextMonth >= 1 && nextMonth <= 12) {
+                setYear(nextYear);
+                setMonth(nextMonth);
+              }
+            }
+          }
         } catch {}
       }, [staffList]);
 
@@ -1371,11 +1400,11 @@
           const base = `${window.location.origin}${window.location.pathname}`;
           const params = new URLSearchParams();
           params.set('view', 'staff');
+          params.set('ym', `${year}-${month}`);
           if (gasWebhookUrl.trim()) params.set('gas', gasWebhookUrl.trim());
           return `${base}?${params.toString()}`;
-        } catch { return '?view=staff'; }
-      }, [gasWebhookUrl]);
-
+        } catch { return `?view=staff&ym=${year}-${month}`; }
+      }, [gasWebhookUrl, year, month]);
       const copyUrlToClipboard = (targetUrl, labelText) => {
         try {
           const temp = document.createElement('input');
