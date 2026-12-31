@@ -152,6 +152,7 @@
     const AI_STORAGE_KEY = 'gh_shift_ai_token_usage_v1';
     const ADMIN_PIN_STORAGE_KEY = 'gh_shift_admin_pin_v1';
     const GAS_URL_STORAGE_KEY = 'gh_shift_gas_webhook_url_v1';
+    const CLOUD_CACHE_STORAGE_KEY = 'gh_shift_cloud_cache_v1';
     const DEFAULT_ADMIN_PIN = '1234';
 
     const ROLE_LABELS = {
@@ -168,10 +169,8 @@
       leader: 'リーダー',
     };
 
-    const IRREGULAR_SHIFTS = ['早', 'は遅', '遅', '夜', 'パ夜', '明/夜', '明/パ夜'];
     const NIGHT_SHIFTS = ['夜', 'パ夜', '明/夜', '明/パ夜'];
     const isNightShift = (sh) => NIGHT_SHIFTS.includes(sh);
-    const isStaffPosition = (staff) => staff.position && staff.position !== 'none';
     const isCaregiverLikeRole = (role) => role === 'caregiver' || role === 'part_caregiver';
 
     const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -206,12 +205,7 @@
       X: { symbol: '×', label: '勤務不可', badge: 'bg-slate-100 text-slate-400 border-slate-200' },
     };
 
-    const LEGAL_HOURS_LIMIT = {
-      28: 160.0,
-      29: 165.7,
-      30: 171.4,
-      31: 177.1,
-    };
+    const LEGAL_HOURS_LIMIT = { 28: 160.0, 29: 165.7, 30: 171.4, 31: 177.1 };
 
     function parseYearMonthParams() {
       try {
@@ -223,13 +217,9 @@
         if (match) {
           const y = parseInt(match[1], 10);
           const m = parseInt(match[2], 10);
-          if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
-            return { year: y, month: m };
-          }
+          if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) return { year: y, month: m };
         }
-      } catch {
-        // 無視
-      }
+      } catch {}
       const now = new Date();
       return { year: now.getFullYear(), month: now.getMonth() + 1 };
     }
@@ -246,74 +236,23 @@
     function isJapaneseHoliday(year, month, day) {
       const nthMonday = (m, n) => {
         const firstDow = new Date(year, m - 1, 1).getDay();
-        const offset = (8 - firstDow) % 7;
-        return 1 + offset + (n - 1) * 7;
+        return 1 + ((8 - firstDow) % 7) + (n - 1) * 7;
       };
       const vernalEquinox = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
       const autumnalEquinox = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
-
-      const checkRawHoliday = (y, m, d) => {
-        if (m === 1 && d === 1) return true;
-        if (m === 1 && d === nthMonday(1, 2)) return true;
-        if (m === 2 && d === 11) return true;
-        if (m === 2 && d === 23) return true;
-        if (m === 3 && d === vernalEquinox) return true;
-        if (m === 4 && d === 29) return true;
-        if (m === 5 && (d === 3 || d === 4 || d === 5)) return true;
-        if (m === 7 && d === nthMonday(7, 3)) return true;
-        if (m === 8 && d === 11) return true;
-        if (m === 9 && d === nthMonday(9, 3)) return true;
-        if (m === 9 && d === autumnalEquinox) return true;
-        if (m === 10 && d === nthMonday(10, 2)) return true;
-        if (m === 11 && (d === 3 || d === 23)) return true;
-        return false;
-      };
-
-      if (checkRawHoliday(year, month, day)) return true;
-      const dow = new Date(year, month - 1, day).getDay();
-      if (dow !== 0) {
-        let prev = new Date(year, month - 1, day - 1);
-        while (prev.getFullYear() === year && prev.getMonth() === month - 1) {
-          const pm = prev.getMonth() + 1;
-          const pd = prev.getDate();
-          const pdow = prev.getDay();
-          if (!checkRawHoliday(year, pm, pd)) break;
-          if (pdow === 0) return true;
-          prev = new Date(year, month - 1, pd - 1);
-        }
-      }
+      if (month === 1 && (day === 1 || day === nthMonday(1, 2))) return true;
+      if (month === 2 && (day === 11 || day === 23)) return true;
+      if (month === 3 && day === vernalEquinox) return true;
+      if (month === 4 && day === 29) return true;
+      if (month === 5 && (day === 3 || day === 4 || day === 5)) return true;
+      if (month === 7 && day === nthMonday(7, 3)) return true;
+      if (month === 8 && day === 11) return true;
+      if (month === 9 && (day === nthMonday(9, 3) || day === autumnalEquinox)) return true;
+      if (month === 10 && day === nthMonday(10, 2)) return true;
+      if (month === 11 && (day === 3 || day === 23)) return true;
       return false;
     }
 
-    async function fetchWithBackoff(url, payload, maxRetries = 2) {
-      let lastError;
-      for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          if (response.status === 429 || response.status >= 500) {
-            if (attempt < maxRetries) {
-              await new Promise(resolve => setTimeout(resolve, 600 * Math.pow(2, attempt)));
-              continue;
-            }
-          }
-          return response;
-        } catch (err) {
-          lastError = err;
-          if (attempt < maxRetries) {
-            await new Promise(resolve => setTimeout(resolve, 600 * Math.pow(2, attempt)));
-          }
-        }
-      }
-      throw lastError || new Error('ネットワーク通信に失敗しました');
-    }
-
-    // ==========================================
-    // メインアプリケーション
-    // ==========================================
     function ShiftManagerInner() {
       const initialYM = useMemo(() => parseYearMonthParams(), []);
       const initialStaffOnly = useMemo(() => detectStaffOnlyFromUrl(), []);
@@ -326,10 +265,14 @@
       const [requests, setRequests] = useState({});
       const [portalNotes, setPortalNotes] = useState({});
       const [monthlyHolidays, setMonthlyHolidays] = useState(INITIAL_MONTHLY_HOLIDAYS);
+      const [lastSavedAt, setLastSavedAt] = useState('');
+      const [isSavingCloud, setIsSavingCloud] = useState(false);
+      const [isSyncingSheets, setIsSyncingSheets] = useState(false);
+      const hasAutoLoadedRef = useRef(false);
 
-      const [isStaffPortalMode, setIsStaffPortalMode] = useState(initialStaffOnly);
-      const [isStaffOnlyView, setIsStaffOnlyView] = useState(initialStaffOnly);
       const [isAdminUnlocked, setIsAdminUnlocked] = useState(!initialStaffOnly);
+      const [isStaffOnlyView, setIsStaffOnlyView] = useState(initialStaffOnly);
+      const [isStaffPortalMode, setIsStaffPortalMode] = useState(initialStaffOnly);
       const [selectedPortalStaffId, setSelectedPortalStaffId] = useState('');
       const [selectedPortalCode, setSelectedPortalCode] = useState('希');
       const [submittedBanner, setSubmittedBanner] = useState(false);
@@ -340,31 +283,24 @@
       const [gasWebhookUrl, setGasWebhookUrl] = useState(() => {
         try { return window.localStorage.getItem(GAS_URL_STORAGE_KEY) || ''; } catch { return ''; }
       });
-      const [isSyncingSheets, setIsSyncingSheets] = useState(false);
       const [pinInput, setPinInput] = useState('');
       const [pinError, setPinError] = useState('');
       const [toast, setToast] = useState(null);
       const [locationDisplayMode, setLocationDisplayMode] = useState('table');
       const fileInputRef = useRef(null);
 
-      // AIトークンゲージ
-      const [aiPrompt, setAiPrompt] = useState('');
-      const [aiMessages, setAiMessages] = useState([]);
-      const [aiLoading, setAiLoading] = useState(false);
-      const [aiError, setAiError] = useState('');
-      const [monthlyTokenLimit, setMonthlyTokenLimit] = useState(DEFAULT_MONTHLY_FREE_TOKENS);
-      const [tokenUsageByMonth, setTokenUsageByMonth] = useState(() => {
-        try {
-          const saved = window.localStorage.getItem(AI_STORAGE_KEY);
-          if (saved) return JSON.parse(saved) || {};
-        } catch {}
-        return {};
-      });
+      // 複数選択・ドロップダウン編集
+      const [selectedCells, setSelectedCells] = useState([]);
+      const [activeDropdownCell, setActiveDropdownCell] = useState(null);
+      const [bulkShiftValue, setBulkShiftValue] = useState('');
+      const isDraggingRef = useRef(false);
+      const dragStartCellRef = useRef(null);
+      const dragBaseSelectionRef = useRef([]);
+      const didDragMoveRef = useRef(false);
 
       const monthKey = `${year}-${month}`;
       const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
       const legalHoursLimit = LEGAL_HOURS_LIMIT[daysInMonth] || 171.4;
-      const currentHolidayQuota = monthlyHolidays[monthKey] ?? 10;
       const currentMonthSchedule = schedules[monthKey] || {};
       const currentMonthRequests = requests[monthKey] || {};
 
@@ -391,190 +327,252 @@
         setTimeout(() => setToast(null), 3200);
       };
 
-      // URLパラメータ同期（ym / gas / view）
-      useEffect(() => {
-        const applyUrl = () => {
-          try {
-            const sp = new URLSearchParams(window.location.search || '');
-            const hashRaw = String(window.location.hash || '').replace(/^#/, '');
-            const hp = new URLSearchParams(hashRaw.includes('?') ? hashRaw.split('?')[1] : hashRaw);
-            const ym = (sp.get('ym') || hp.get('ym') || '').trim();
-            const match = /^(\d{4})-(\d{1,2})$/.exec(ym);
-            if (match) {
-              const y = parseInt(match[1], 10);
-              const m = parseInt(match[2], 10);
-              if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
-                setYear(y);
-                setMonth(m);
-              }
-            }
-            const gas = sp.get('gas') || hp.get('gas');
-            if (gas && /^https:\/\//i.test(gas)) {
-              setGasWebhookUrl(gas);
-              try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, gas); } catch {}
-            }
-            if (sp.get('view') === 'staff' || window.location.hash === '#staff') {
-              setIsStaffOnlyView(true);
-              setIsStaffPortalMode(true);
-              setIsAdminUnlocked(false);
-            }
-          } catch {}
-        };
-        applyUrl();
-        window.addEventListener('hashchange', applyUrl);
-        window.addEventListener('popstate', applyUrl);
-        return () => {
-          window.removeEventListener('hashchange', applyUrl);
-          window.removeEventListener('popstate', applyUrl);
-        };
-      }, []);
-
-      const getShift = (staffId, day, locId) => currentMonthSchedule[`${staffId}_${day}_${locId}`] || '';
-      const getRequest = (staffId, day) => currentMonthRequests[`${staffId}_${day}`] || '';
-
-      const cycleShift = (staffId, day, locId) => {
-        const opts = ['', '早', 'は遅', '遅', '日', '夜', 'パ夜', '明', '休', '希', '有'];
-        const cur = getShift(staffId, day, locId);
-        const next = opts[(opts.indexOf(cur) + 1) % opts.length];
-        setSchedules(prev => {
-          const mObj = { ...(prev[monthKey] || {}) };
-          const key = `${staffId}_${day}_${locId}`;
-          if (!next) delete mObj[key];
-          else mObj[key] = next;
-          return { ...prev, [monthKey]: mObj };
-        });
+      const saveLocalCache = (payload) => {
+        try { window.localStorage.setItem(CLOUD_CACHE_STORAGE_KEY, JSON.stringify(payload)); } catch {}
+      };
+      const loadLocalCache = () => {
+        try {
+          const raw = window.localStorage.getItem(CLOUD_CACHE_STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch { return null; }
       };
 
-      const handleAutoGenerate = () => {
-        const nextMonth = { ...currentMonthSchedule };
-        const hStaff = staffList.filter(s => s.homes.includes('hachimitsu'));
-        calendarDays.forEach(({ day, isSaturday, isSunOrHol }) => {
-          hStaff.forEach((st, idx) => {
-            const req = getRequest(st.id, day);
-            const key = `${st.id}_${day}_hachimitsu`;
-            if (nextMonth[key]) return;
-            if (req === '希' || req === '有') {
-              nextMonth[key] = req;
-              return;
-            }
-            if (isSunOrHol || isSaturday) {
-              nextMonth[key] = idx === 0 ? '日' : '休';
-            } else {
-              nextMonth[key] = ['早', 'は遅', '遅', '日', '日'][idx % 5];
-            }
-          });
-        });
-        setSchedules(prev => ({ ...prev, [monthKey]: nextMonth }));
-        showToast(`${year}年${month}月の下書きを作成しました。`, 'success');
+      const applyCloudPayload = (data) => {
+        if (!data || typeof data !== 'object') return false;
+        if (Array.isArray(data.staffList) && data.staffList.length > 0) setStaffList(data.staffList);
+        if (data.schedules && typeof data.schedules === 'object') setSchedules(data.schedules);
+        if (data.requests && typeof data.requests === 'object') setRequests(data.requests);
+        if (data.portalNotes && typeof data.portalNotes === 'object') setPortalNotes(data.portalNotes);
+        if (data.monthlyHolidays && typeof data.monthlyHolidays === 'object') setMonthlyHolidays(data.monthlyHolidays);
+        if (data.savedAt) setLastSavedAt(String(data.savedAt));
+        saveLocalCache(data);
+        return true;
       };
 
-      const handleImportFromSheets = async () => {
+      const saveMasterToCloud = async (buttonLabel, scope) => {
         const endpoint = gasWebhookUrl.trim();
+        const payload = {
+          action: 'save_master',
+          scope,
+          savedAt: new Date().toISOString(),
+          staffList,
+          schedules,
+          requests,
+          portalNotes,
+          monthlyHolidays,
+        };
+        saveLocalCache(payload);
         if (!endpoint) {
-          showToast('先にGAS WebアプリURLを入力してください。', 'error');
+          setLastSavedAt(payload.savedAt);
+          showToast(`${buttonLabel}をブラウザに保存しました（GAS URL設定でドライブへ自動保存）。`, 'info');
+          return;
+        }
+        setIsSavingCloud(true);
+        try {
+          await fetch(endpoint, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          setLastSavedAt(payload.savedAt);
+          showToast(`${buttonLabel}をGoogleドライブへ保存しました。`, 'success');
+        } catch (err) {
+          showToast(`保存通信エラー（端末内には保存済み）: ${err.message}`, 'error');
+        } finally {
+          setIsSavingCloud(false);
+        }
+      };
+
+      const loadLatestData = async (isSilent = false) => {
+        const endpoint = gasWebhookUrl.trim();
+        const cached = loadLocalCache();
+        if (cached && isSilent) applyCloudPayload(cached);
+        if (!endpoint) {
+          if (!isSilent && cached && applyCloudPayload(cached)) showToast('最新データを読み込みました。', 'success');
           return;
         }
         setIsSyncingSheets(true);
         try {
           const sep = endpoint.includes('?') ? '&' : '?';
-          const res = await fetch(`${endpoint}${sep}monthKey=${encodeURIComponent(monthKey)}`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (!data || data.ok === false || !Array.isArray(data.items)) {
-            throw new Error(data?.error || 'データ形式エラー');
+          const masterRes = await fetch(`${endpoint}${sep}mode=master&monthKey=${encodeURIComponent(monthKey)}`);
+          if (masterRes.ok) {
+            const masterData = await masterRes.json();
+            if (masterData && masterData.ok !== false && masterData.master) applyCloudPayload(masterData.master);
           }
-          let count = 0;
-          setRequests(prev => {
-            const nextReq = { ...(prev[monthKey] || {}) };
-            data.items.forEach(item => {
-              if (item.monthKey && item.monthKey !== monthKey) return;
-              const sId = String(item.staffId || '').trim();
-              if (!sId) return;
-              count++;
-              Object.keys(nextReq).forEach(k => { if (k.startsWith(`${sId}_`)) delete nextReq[k]; });
-              Object.entries(item.requests || {}).forEach(([d, v]) => { if (v) nextReq[`${sId}_${d}`] = v; });
-            });
-            return { ...prev, [monthKey]: nextReq };
-          });
-          setPortalNotes(prev => {
-            const nextNotes = { ...prev };
-            data.items.forEach(item => {
-              if (item.monthKey && item.monthKey !== monthKey) return;
-              if (item.staffId) nextNotes[`${monthKey}_${item.staffId}`] = String(item.note || '');
-            });
-            return nextNotes;
-          });
-          showToast(`スプレッドシートから ${count}名分を読み込みました。`, 'success');
+          const reqRes = await fetch(`${endpoint}${sep}monthKey=${encodeURIComponent(monthKey)}`);
+          if (reqRes.ok) {
+            const reqData = await reqRes.json();
+            if (reqData && reqData.ok !== false && Array.isArray(reqData.items)) {
+              setRequests(prev => {
+                const nextReq = { ...(prev[monthKey] || {}) };
+                reqData.items.forEach(item => {
+                  if (item.monthKey && item.monthKey !== monthKey) return;
+                  const sId = String(item.staffId || '').trim();
+                  if (!sId) return;
+                  Object.keys(nextReq).forEach(k => { if (k.startsWith(`${sId}_`)) delete nextReq[k]; });
+                  Object.entries(item.requests || {}).forEach(([d, v]) => { if (v) nextReq[`${sId}_${d}`] = v; });
+                });
+                return { ...prev, [monthKey]: nextReq };
+              });
+              setPortalNotes(prev => {
+                const nextNotes = { ...prev };
+                reqData.items.forEach(item => {
+                  if (item.monthKey && item.monthKey !== monthKey) return;
+                  if (item.staffId) nextNotes[`${monthKey}_${item.staffId}`] = String(item.note || '');
+                });
+                return nextNotes;
+              });
+            }
+          }
+          if (!isSilent) showToast('最新データを読み込みました。', 'success');
         } catch (err) {
-          showToast(`読込エラー: ${err.message}`, 'error');
+          if (!isSilent) showToast(`読込エラー: ${err.message}`, 'error');
         } finally {
           setIsSyncingSheets(false);
         }
       };
 
-      const staffShareUrl = useMemo(() => {
-        try {
-          const base = `${window.location.origin}${window.location.pathname}`;
-          const params = new URLSearchParams();
-          params.set('view', 'staff');
-          params.set('ym', `${year}-${month}`);
-          if (gasWebhookUrl.trim()) params.set('gas', gasWebhookUrl.trim());
-          return `${base}?${params.toString()}`;
-        } catch {
-          return `?view=staff&ym=${year}-${month}`;
-        }
-      }, [year, month, gasWebhookUrl]);
+      useEffect(() => {
+        if (isStaffOnlyView || !isAdminUnlocked) return;
+        const isFirst = !hasAutoLoadedRef.current;
+        hasAutoLoadedRef.current = true;
+        loadLatestData(isFirst);
+      }, [monthKey, isAdminUnlocked, isStaffOnlyView, gasWebhookUrl]);
 
-      const copyUrl = (url, label) => {
-        try {
-          navigator.clipboard?.writeText(url).catch(() => {});
-          const temp = document.createElement('input');
-          temp.value = url;
-          document.body.appendChild(temp);
-          temp.select();
-          document.execCommand('copy');
-          document.body.removeChild(temp);
-          showToast(`${label}をコピーしました。`, 'success');
-        } catch {
-          showToast(url, 'info');
+      const getShift = (staffId, day, locId) => currentMonthSchedule[`${staffId}_${day}_${locId}`] || '';
+      const getRequest = (staffId, day) => currentMonthRequests[`${staffId}_${day}`] || '';
+
+      const getShiftHours = (shiftCode, locId) => {
+        if (!shiftCode) return 0;
+        if (shiftCode === '明') return locId === 'pumpkin' ? 5.0 : 4.5;
+        if (shiftCode === '明/夜') return 11.0;
+        if (shiftCode === '明/パ夜') return 11.5;
+        return SHIFT_META[shiftCode]?.hours ?? 0;
+      };
+
+      const cellKeyStr = (staffId, day, locId) => `${staffId}_${day}_${locId}`;
+      const isCellSelected = (staffId, day, locId) =>
+        selectedCells.some(c => c.staffId === staffId && c.day === day && c.locationId === locId);
+
+      const getShiftOptionsForCell = (staff, locId) => {
+        const locObj = LOCATIONS.find(l => l.id === locId);
+        if (locObj?.type === 'staff') {
+          if (staff.role === 'part_staff' || staff.isShortTime) return ['', '日', '休', '希', '有'];
+          return ['', '早', 'は遅', '遅', '日', '夜', 'パ夜', '明', '休', '希', '有'];
+        }
+        if (locId === 'pumpkin') return ['', 'パ夜', '明', '明/パ夜', '希'];
+        return ['', '夜', '明', '明/夜', '日', '希'];
+      };
+
+      const applySingleShift = (base, staff, day, locId, nextShift) => {
+        const next = { ...base };
+        const key = `${staff.id}_${day}_${locId}`;
+        if (nextShift === '') delete next[key];
+        else next[key] = nextShift;
+        if (isNightShift(nextShift) && day < daysInMonth) {
+          const nk = `${staff.id}_${day + 1}_${locId}`;
+          if (!next[nk]) next[nk] = '明';
+        }
+        return next;
+      };
+
+      const handleBulkApply = (targetShift) => {
+        if (selectedCells.length === 0) return;
+        let working = { ...currentMonthSchedule };
+        let count = 0;
+        selectedCells.forEach(c => {
+          const st = staffList.find(s => s.id === c.staffId);
+          if (!st) return;
+          const opts = getShiftOptionsForCell(st, c.locationId);
+          if (targetShift !== '' && !opts.includes(targetShift)) return;
+          working = applySingleShift(working, st, c.day, c.locationId, targetShift);
+          count++;
+        });
+        setSchedules(prev => ({ ...prev, [monthKey]: working }));
+        setActiveDropdownCell(null);
+        showToast(targetShift === '' ? `${count}件を空白にしました。` : `${count}件に「${targetShift}」を反映しました。`, 'success');
+      };
+
+      const handleCellMouseDown = (e, targetStaff, st, day, locId) => {
+        if (e.button !== 0 || e.target.closest('select')) return;
+        const clicked = { staffId: st.id, day, locationId: locId };
+        isDraggingRef.current = true;
+        didDragMoveRef.current = false;
+        dragStartCellRef.current = clicked;
+        if (e.ctrlKey || e.metaKey) {
+          const exists = isCellSelected(st.id, day, locId);
+          const base = exists
+            ? selectedCells.filter(c => !(c.staffId === st.id && c.day === day && c.locationId === locId))
+            : [...selectedCells, clicked];
+          dragBaseSelectionRef.current = base;
+          setSelectedCells(base);
+          setActiveDropdownCell(null);
+        } else {
+          dragBaseSelectionRef.current = [];
+          setSelectedCells([clicked]);
+          setActiveDropdownCell(null);
         }
       };
 
-      const currentMonthTokens = tokenUsageByMonth[monthKey] || 0;
-      const tokenUsagePercent = Math.min(100, Number(((currentMonthTokens / Math.max(1, monthlyTokenLimit)) * 100).toFixed(1)));
-      const isTokenLimitReached = tokenUsagePercent >= 100;
+      const handleCellMouseEnter = (targetStaff, st, day, locId) => {
+        if (!isDraggingRef.current || !dragStartCellRef.current) return;
+        if (dragStartCellRef.current.staffId !== st.id || dragStartCellRef.current.day !== day) {
+          didDragMoveRef.current = true;
+        }
+        const sIdx = targetStaff.findIndex(x => x.id === dragStartCellRef.current.staffId);
+        const eIdx = targetStaff.findIndex(x => x.id === st.id);
+        if (sIdx === -1 || eIdx === -1) return;
+        const minR = Math.min(sIdx, eIdx);
+        const maxR = Math.max(sIdx, eIdx);
+        const minD = Math.min(dragStartCellRef.current.day, day);
+        const maxD = Math.max(dragStartCellRef.current.day, day);
+        const range = [];
+        for (let r = minR; r <= maxR; r++) {
+          for (let d = minD; d <= maxD; d++) {
+            range.push({ staffId: targetStaff[r].id, day: d, locationId: locId });
+          }
+        }
+        if (dragBaseSelectionRef.current.length > 0) {
+          const map = new Map();
+          [...dragBaseSelectionRef.current, ...range].forEach(c => map.set(cellKeyStr(c.staffId, c.day, c.locationId), c));
+          setSelectedCells(Array.from(map.values()));
+        } else {
+          setSelectedCells(range);
+        }
+      };
 
-      const handleSendAi = async (presetText) => {
-        const q = (typeof presetText === 'string' ? presetText : aiPrompt).trim();
-        if (!q || aiLoading || isTokenLimitReached) return;
-        setAiError('');
-        setAiLoading(true);
-        if (typeof presetText !== 'string') setAiPrompt('');
-        setAiMessages(prev => [...prev, { role: 'user', text: q }]);
+      const handleCellClick = (e, st, day, locId) => {
+        if (e.target.closest('select')) return;
+        if (didDragMoveRef.current) { didDragMoveRef.current = false; return; }
+        if (e.ctrlKey || e.metaKey) return;
+        const same = activeDropdownCell && activeDropdownCell.staffId === st.id && activeDropdownCell.day === day && activeDropdownCell.locationId === locId;
+        setActiveDropdownCell(same ? null : { staffId: st.id, day, locationId: locId });
+      };
 
-        const promptText = `対象: ${year}年${month}月（${daysInMonth}日）、公休目標${currentHolidayQuota}日、上限${legalHoursLimit}h。相談: ${q}`;
-        const estTokens = Math.max(1, Math.ceil(promptText.length * 0.85));
+      useEffect(() => {
+        const up = () => { isDraggingRef.current = false; dragStartCellRef.current = null; dragBaseSelectionRef.current = []; };
+        window.addEventListener('mouseup', up);
+        return () => window.removeEventListener('mouseup', up);
+      }, []);
 
-        try {
-          const res = await fetchWithBackoff(
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=',
-            { contents: [{ role: 'user', parts: [{ text: promptText }] }] }
-          );
-          if (!res.ok) throw new Error(`APIエラー (${res.status})`);
-          const data = await res.json();
-          const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join('\n') || '回答を生成できませんでした。';
-          setAiMessages(prev => [...prev, { role: 'model', text: reply }]);
-          setTokenUsageByMonth(prev => {
-            const next = { ...prev, [monthKey]: (prev[monthKey] || 0) + estTokens + Math.ceil(reply.length * 0.85) };
-            try { window.localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(next)); } catch {}
-            return next;
+      const alerts = useMemo(() => {
+        const list = [];
+        staffList.forEach(st => {
+          let streak = 0;
+          calendarDays.forEach(({ day }) => {
+            const working = LOCATIONS.map(l => getShift(st.id, day, l.id)).filter(sh => sh && !['休', '希', '有'].includes(sh));
+            if (working.length > 0) {
+              streak++;
+              if (streak >= 7) list.push({ type: 'error', msg: `【${streak}連勤NG】${day}日: ${st.name}` });
+              else if (streak === 6) list.push({ type: 'warning', msg: `${day}日: ${st.name} が6連勤` });
+            } else {
+              streak = 0;
+            }
           });
-        } catch (err) {
-          setAiError(err.message);
-        } finally {
-          setAiLoading(false);
-        }
-      };
+        });
+        return list;
+      }, [currentMonthSchedule, staffList, calendarDays]);
 
       const renderStaffPortal = () => {
         const activeStaff = staffList.find(s => s.id === selectedPortalStaffId) || null;
@@ -616,10 +614,7 @@
           : [];
 
         const applyPaletteToDay = (day) => {
-          if (!activeStaff) {
-            showToast('先に自分の名前を選択してください。', 'error');
-            return;
-          }
+          if (!activeStaff) return;
           const allowedCodes = staffChoices.map(c => c.code);
           const nextCode = allowedCodes.includes(selectedPortalCode) ? selectedPortalCode : (allowedCodes[0] ?? '');
           setSubmittedBanner(false);
@@ -631,6 +626,10 @@
             return { ...prev, [monthKey]: mObj };
           });
         };
+
+        const fixedOffWeekdays = activeStaff?.fixedDays
+          ? Object.entries(activeStaff.fixedDays).filter(([, v]) => v === '休').map(([k]) => WEEKDAYS[Number(k)]).filter(Boolean)
+          : [];
 
         return (
           <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-indigo-200 overflow-hidden">
@@ -669,10 +668,48 @@
 
               {!activeStaff ? (
                 <div className="p-6 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold text-center">
-                  上のボタンからご自身の名前を選択すると、希望内容パレットとカレンダーが有効になります。
+                  上のボタンからご自身の名前を選択すると、お約束の確認・パレット・カレンダーが有効になります。
                 </div>
               ) : (
                 <>
+                  {/* 設定した「お約束」の反映表示 */}
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-extrabold text-sm text-emerald-950">
+                        {activeStaff.name} さんの登録済み「お約束」
+                      </div>
+                      <div className="text-xs text-emerald-900 font-bold">
+                        担当拠点：
+                        {activeStaff.homes
+                          .map(hId => LOCATIONS.find(l => l.id === hId)?.name.split('（')[0])
+                          .filter(Boolean)
+                          .join('・')}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WEEKDAYS.map((w, dow) => {
+                        const state = getWeekdayState(activeStaff, dow);
+                        const meta = WEEKDAY_STATE_META[state] || WEEKDAY_STATE_META.O;
+                        return (
+                          <span key={dow} className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${meta.badge}`}>
+                            {w}：{meta.symbol}
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-emerald-950">
+                      <span>月間上限：{activeStaff.maxShiftsPerMonth}日</span>
+                      {fixedOffWeekdays.length > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 font-bold">
+                          固定休：{fixedOffWeekdays.join('・')}曜日
+                        </span>
+                      )}
+                      {activeStaff.note && (
+                        <span className="text-slate-700">メモ：{activeStaff.note}</span>
+                      )}
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-2.5">
                       ② 入力する内容（{ROLE_LABELS[activeStaff.role]}向け・タップして選択してから日付を押してください）
@@ -703,24 +740,30 @@
                   </div>
                   <div className="grid grid-cols-7 gap-1.5">
                     {cells.map(cell => {
-                      if (cell.type === 'empty') return <div key={cell.key} className="min-h-[72px] rounded-xl bg-slate-50" />;
+                      if (cell.type === 'empty') return <div key={cell.key} className="min-h-[78px] rounded-xl bg-slate-50" />;
                       const { day, weekdayName, isSunday, isSaturday } = cell.data;
                       const val = getRequest(activeStaff.id, day);
+                      const wState = getWeekdayState(activeStaff, cell.data.dayOfWeek);
+                      const isFixedOff = activeStaff.fixedDays?.[cell.data.dayOfWeek] === '休';
                       return (
                         <button
                           key={cell.key}
                           type="button"
                           onClick={() => applyPaletteToDay(day)}
-                          className={`min-h-[72px] p-2 rounded-xl border flex flex-col justify-between items-center cursor-pointer ${
-                            val ? SHIFT_META[val]?.badge || 'bg-indigo-50 border-indigo-300' : isSunday ? 'bg-rose-50/40 border-rose-200' : isSaturday ? 'bg-sky-50/40 border-sky-200' : 'bg-white border-slate-200'
+                          className={`min-h-[78px] p-2 rounded-xl border flex flex-col justify-between items-center cursor-pointer ${
+                            val ? SHIFT_META[val]?.badge || 'bg-indigo-50 border-indigo-300' : isFixedOff ? 'bg-rose-50/70 border-rose-200' : isSunday ? 'bg-rose-50/40 border-rose-200' : isSaturday ? 'bg-sky-50/40 border-sky-200' : 'bg-white border-slate-200'
                           }`}
                         >
                           <div className="w-full flex justify-between text-[11px] font-bold">
                             <span>{day}日</span>
-                            <span className="opacity-70">{weekdayName}</span>
+                            <span className="opacity-75">{weekdayName}</span>
                           </div>
-                          <div className="text-base font-extrabold">{val || '・'}</div>
-                          <div className="text-[9px] opacity-70">タップ反映</div>
+                          <div className="text-base font-extrabold">
+                            {val || (isFixedOff ? '固定休' : wState === 'X' ? '×' : wState === 'T' ? '△' : '・')}
+                          </div>
+                          <div className="text-[9px] opacity-75">
+                            {val ? 'タップ反映' : `基本設定:${WEEKDAY_STATE_META[wState]?.symbol || '〇'}`}
+                          </div>
                         </button>
                       );
                     })}
@@ -784,6 +827,8 @@
       const renderGrid = (locId) => {
         const loc = LOCATIONS.find(l => l.id === locId);
         const targetStaff = staffList.filter(s => s.homes.includes(locId));
+        const selectedInLoc = selectedCells.filter(c => c.locationId === locId);
+        const bulkOptions = ['', '早', 'は遅', '遅', '日', '夜', 'パ夜', '明', '明/夜', '明/パ夜', '休', '希', '有'];
 
         if (locationDisplayMode === 'calendar') {
           const firstDow = calendarDays[0]?.dayOfWeek ?? 0;
@@ -841,6 +886,21 @@
                 <button type="button" onClick={() => setLocationDisplayMode('calendar')} className="px-3 py-1 rounded-md font-bold text-slate-700 cursor-pointer">カレンダー</button>
               </div>
             </div>
+            {selectedInLoc.length > 1 && (
+              <div className="px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 font-bold text-indigo-950">
+                  <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white">{selectedInLoc.length}マス選択中</span>
+                  <span>一括変更：</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={bulkShiftValue} onChange={e => setBulkShiftValue(e.target.value)} className="px-2.5 py-1.5 border border-indigo-300 rounded-lg bg-white font-bold">
+                    {bulkOptions.map(opt => <option key={opt || 'empty'} value={opt}>{opt === '' ? '（空白）' : opt}</option>)}
+                  </select>
+                  <button type="button" onClick={() => handleBulkApply(bulkShiftValue)} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-bold cursor-pointer">一括適用</button>
+                  <button type="button" onClick={() => handleBulkApply('')} className="px-3 py-1.5 bg-white text-rose-700 border border-rose-300 rounded-lg font-bold cursor-pointer">空白にする</button>
+                </div>
+              </div>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
                 <thead>
@@ -860,11 +920,36 @@
                       <td className="sticky left-0 bg-white p-2 font-bold border-r">{st.name}</td>
                       {calendarDays.map(d => {
                         const sh = getShift(st.id, d.day, locId);
+                        const isSelected = isCellSelected(st.id, d.day, locId);
+                        const isDropdownOpen = activeDropdownCell && activeDropdownCell.staffId === st.id && activeDropdownCell.day === d.day && activeDropdownCell.locationId === locId;
+                        const options = getShiftOptionsForCell(st, locId);
                         return (
-                          <td key={d.day} onClick={() => cycleShift(st.id, d.day, locId)} className="p-0.5 border-r text-center cursor-pointer select-none">
-                            <div className={`py-1 rounded border text-[10px] font-bold ${sh ? SHIFT_META[sh]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>
-                              {sh || '・'}
-                            </div>
+                          <td
+                            key={d.day}
+                            onMouseDown={e => handleCellMouseDown(e, targetStaff, st, d.day, locId)}
+                            onMouseEnter={() => handleCellMouseEnter(targetStaff, st, d.day, locId)}
+                            onClick={e => handleCellClick(e, st, d.day, locId)}
+                            className={`p-0.5 border-r text-center cursor-pointer select-none ${isSelected ? 'ring-2 ring-inset ring-indigo-600 bg-indigo-100/70' : ''}`}
+                          >
+                            {isDropdownOpen ? (
+                              <select
+                                autoFocus
+                                value={currentMonthSchedule[`${st.id}_${d.day}_${locId}`] || ''}
+                                onChange={e => {
+                                  const updated = applySingleShift(currentMonthSchedule, st, d.day, locId, e.target.value);
+                                  setSchedules(prev => ({ ...prev, [monthKey]: updated }));
+                                  setActiveDropdownCell(null);
+                                }}
+                                onBlur={() => setActiveDropdownCell(null)}
+                                onMouseDown={e => e.stopPropagation()}
+                                onClick={e => e.stopPropagation()}
+                                className="w-full py-1 px-0.5 border border-indigo-500 rounded bg-white text-[10px] font-bold"
+                              >
+                                {options.map(opt => <option key={opt || 'empty'} value={opt}>{opt === '' ? '空白' : opt}</option>)}
+                              </select>
+                            ) : (
+                              <div className={`py-1 rounded border text-[10px] font-bold ${sh ? SHIFT_META[sh]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>{sh || '・'}</div>
+                            )}
                           </td>
                         );
                       })}
@@ -877,22 +962,72 @@
         );
       };
 
-      const renderRequestsSummary = () => (
+      const renderCrossLocation = () => (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-          <div className="px-4 py-3 bg-pink-50 border-b border-pink-200 font-bold text-pink-950">
-            {year}年{month}月 希望休・勤務可能日 集計表
+          <div className="px-4 py-3 bg-slate-800 text-white font-bold flex flex-wrap items-center justify-between gap-2">
+            <div>個人別横断勤務表（兼務・全拠点まとめ）</div>
+            <div className="text-xs font-normal text-slate-300">{year}年{month}月・複数ホームの勤務と合計時間を1行で確認</div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 border-b">
-                  <th className="sticky left-0 bg-slate-100 p-2 text-left border-r min-w-[130px]">氏名</th>
+                  <th className="sticky left-0 z-20 bg-slate-100 p-2 text-left border-r min-w-[140px]">氏名（区分）</th>
                   {calendarDays.map(d => (
-                    <th key={d.day} className={`p-1.5 border-r min-w-[34px] ${d.isSunday || d.isHoliday ? 'bg-rose-50 text-rose-700' : d.isSaturday ? 'bg-sky-50 text-sky-700' : ''}`}>
+                    <th key={d.day} className={`p-1.5 border-r min-w-[38px] ${d.isSunday || d.isHoliday ? 'bg-rose-50 text-rose-700' : d.isSaturday ? 'bg-sky-50 text-sky-700' : ''}`}>
                       <div>{d.day}</div>
                       <div className="text-[9px]">{d.weekdayName}</div>
                     </th>
                   ))}
+                  <th className="p-2 text-center border-l min-w-[76px]">合計時間</th>
+                </tr>
+              </thead>
+              <tbody>
+                {staffList.map(st => {
+                  let totalHours = 0;
+                  return (
+                    <tr key={st.id} className="border-b hover:bg-slate-50">
+                      <td className="sticky left-0 z-10 bg-white p-2 font-bold border-r">
+                        <div>{st.name}</div>
+                        <div className="text-[10px] font-normal text-slate-500">{ROLE_LABELS[st.role]}</div>
+                      </td>
+                      {calendarDays.map(d => {
+                        const entries = LOCATIONS.map(loc => {
+                          const sh = getShift(st.id, d.day, loc.id);
+                          if (!sh) return null;
+                          totalHours += getShiftHours(sh, loc.id);
+                          return { locShort: loc.name.slice(0, 2), sh };
+                        }).filter(Boolean);
+                        return (
+                          <td key={d.day} className="p-0.5 border-r text-center align-top">
+                            {entries.length > 0 ? entries.map((e, i) => (
+                              <div key={i} className={`text-[9px] px-0.5 py-0.5 mb-0.5 rounded border font-bold leading-tight ${SHIFT_META[e.sh]?.badge || 'bg-slate-100'}`}>
+                                <div>{e.locShort}</div>
+                                <div>{e.sh}</div>
+                              </div>
+                            )) : <span className="text-slate-300">・</span>}
+                          </td>
+                        );
+                      })}
+                      <td className="p-1.5 text-center font-bold border-l bg-slate-50">{totalHours.toFixed(1)}h</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+
+      const renderRequestsSummary = () => (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-pink-50 border-b border-pink-200 font-bold text-pink-950">{year}年{month}月 希望休・勤務可能日 集計表</div>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100 border-b">
+                  <th className="sticky left-0 bg-slate-100 p-2 text-left border-r min-w-[130px]">氏名</th>
+                  {calendarDays.map(d => <th key={d.day} className="p-1.5 border-r min-w-[34px]">{d.day}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -901,13 +1036,7 @@
                     <td className="sticky left-0 bg-white p-2 font-bold border-r">{st.name}</td>
                     {calendarDays.map(d => {
                       const req = getRequest(st.id, d.day);
-                      return (
-                        <td key={d.day} className="p-0.5 border-r text-center">
-                          <div className={`py-1 rounded border text-[10px] font-bold ${req ? SHIFT_META[req]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>
-                            {req || '・'}
-                          </div>
-                        </td>
-                      );
+                      return <td key={d.day} className="p-0.5 border-r text-center"><div className={`py-1 rounded border text-[10px] font-bold ${req ? SHIFT_META[req]?.badge || 'bg-slate-100' : 'text-slate-300 border-transparent'}`}>{req || '・'}</div></td>;
                     })}
                   </tr>
                 ))}
@@ -919,21 +1048,10 @@
 
       const renderRules = () => (
         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
-              <SettingsIcon className="w-5 h-5 text-slate-600" />
-              スタッフ・約束事設定
-            </h3>
-            <button
-              type="button"
-              onClick={() => {
-                const id = `st_${Date.now()}`;
-                setStaffList(prev => [...prev, { id, name: '新規 スタッフ', role: 'caregiver', position: 'none', isShortTime: false, homes: ['jagaimo'], allowedShifts: ['夜'], allowedWeekdays: [0,1,2,3,4,5,6], fixedDays: {}, maxShiftsPerMonth: 12, allowNightAfterOff: true, note: '' }]);
-                showToast('スタッフを追加しました。', 'success');
-              }}
-              className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold cursor-pointer"
-            >
-              ＋ スタッフ追加
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-base text-slate-800 flex items-center gap-2"><SettingsIcon className="w-5 h-5" />スタッフ・約束事設定</h3>
+            <button type="button" disabled={isSavingCloud} onClick={() => saveMasterToCloud('設定', 'rules')} className="px-4 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-bold cursor-pointer">
+              {isSavingCloud ? '保存中...' : '設定を保存する'}
             </button>
           </div>
           <div className="overflow-x-auto">
@@ -953,62 +1071,89 @@
                 {staffList.map(st => (
                   <tr key={st.id} className="border-b">
                     <td className="p-2 font-bold">
-                      <input
-                        type="text"
-                        value={st.name}
-                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, name: e.target.value } : x))}
-                        className="w-24 px-2 py-1 border rounded"
-                      />
+                      <input type="text" value={st.name} onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, name: e.target.value } : x))} className="w-24 px-2 py-1 border rounded" />
                     </td>
                     <td className="p-2">{ROLE_LABELS[st.role]}</td>
-                    <td className="p-2">{POSITION_LABELS[st.position] || '-'}</td>
+                    <td className="p-2">
+                      <select
+                        value={st.position || 'none'}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, position: e.target.value } : x))}
+                        className="px-2 py-1 border rounded bg-white"
+                      >
+                        <option value="none">役職なし</option>
+                        <option value="manager">管理者</option>
+                        <option value="chief">主任</option>
+                        <option value="leader">リーダー</option>
+                      </select>
+                    </td>
                     <td className="p-2">
                       <div className="flex flex-wrap gap-1">
-                        {LOCATIONS.map(l => {
-                          const active = st.homes.includes(l.id);
+                        {LOCATIONS.map(loc => {
+                          const active = (st.homes || []).includes(loc.id);
                           return (
                             <button
-                              key={l.id}
+                              key={loc.id}
                               type="button"
                               onClick={() => setStaffList(prev => prev.map(x => {
                                 if (x.id !== st.id) return x;
-                                const nextHomes = active ? x.homes.filter(h => h !== l.id) : [...x.homes, l.id];
-                                return { ...x, homes: nextHomes.length ? nextHomes : [l.id] };
+                                const exists = (x.homes || []).includes(loc.id);
+                                const nextHomes = exists ? x.homes.filter(h => h !== loc.id) : [...(x.homes || []), loc.id];
+                                return { ...x, homes: nextHomes.length > 0 ? nextHomes : [loc.id] };
                               }))}
-                              className={`px-1.5 py-0.5 rounded border text-[10px] cursor-pointer ${active ? l.color + ' font-bold' : 'bg-white text-slate-400'}`}
+                              className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${active ? loc.color + ' font-bold' : 'bg-white text-slate-400 border-slate-200'}`}
                             >
-                              {l.name.split('（')[0]}
+                              {loc.name.split('（')[0]}
                             </button>
                           );
                         })}
                       </div>
                     </td>
                     <td className="p-2">
-                      <div className="flex gap-1">
-                        {WEEKDAYS.map((w, dow) => {
-                          const state = getWeekdayState(st, dow);
-                          const meta = WEEKDAY_STATE_META[state] || WEEKDAY_STATE_META.O;
+                      <div className="flex items-center gap-1">
+                        {WEEKDAYS.map((wLabel, dow) => {
+                          const wState = getWeekdayState(st, dow);
+                          const stateMeta = WEEKDAY_STATE_META[wState] || WEEKDAY_STATE_META.O;
                           return (
                             <button
                               key={dow}
                               type="button"
                               onClick={() => setStaffList(prev => prev.map(x => {
                                 if (x.id !== st.id) return x;
-                                const map = { 0:'O',1:'O',2:'O',3:'O',4:'O',5:'O',6:'O' };
-                                for (let d = 0; d < 7; d++) map[d] = getWeekdayState(x, d);
-                                map[dow] = cycleWeekdayState(map[dow]);
-                                return { ...x, weekdayAvailability: map, allowedWeekdays: [0,1,2,3,4,5,6].filter(d => map[d] !== 'X') };
+                                const nextMap = { 0: 'O', 1: 'O', 2: 'O', 3: 'O', 4: 'O', 5: 'O', 6: 'O' };
+                                for (let d = 0; d < 7; d++) nextMap[d] = getWeekdayState(x, d);
+                                nextMap[dow] = cycleWeekdayState(nextMap[dow]);
+                                return { ...x, weekdayAvailability: nextMap, allowedWeekdays: [0, 1, 2, 3, 4, 5, 6].filter(d => nextMap[d] !== 'X') };
                               }))}
-                              className={`px-1 py-0.5 rounded border text-[10px] font-bold cursor-pointer ${meta.badge}`}
+                              className={`px-1.5 h-6 rounded text-[11px] font-bold border cursor-pointer ${stateMeta.badge}`}
                             >
-                              {w}{meta.symbol}
+                              {wLabel}{stateMeta.symbol}
                             </button>
                           );
                         })}
                       </div>
                     </td>
-                    <td className="p-2">{st.maxShiftsPerMonth}日</td>
-                    <td className="p-2 text-slate-600">{st.note || '-'}</td>
+                    <td className="p-2">
+                      <input
+                        type="number"
+                        min={0}
+                        max={31}
+                        value={st.maxShiftsPerMonth ?? 12}
+                        onChange={e => {
+                          const nextMax = Math.max(0, Math.min(31, parseInt(e.target.value, 10) || 0));
+                          setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, maxShiftsPerMonth: nextMax } : x));
+                        }}
+                        className="w-16 px-2 py-1 border rounded text-center bg-white"
+                      />
+                    </td>
+                    <td className="p-2">
+                      <input
+                        type="text"
+                        value={st.note || ''}
+                        onChange={e => setStaffList(prev => prev.map(x => x.id === st.id ? { ...x, note: e.target.value } : x))}
+                        placeholder="備考メモ"
+                        className="w-44 px-2 py-1 border rounded bg-white"
+                      />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1024,20 +1169,11 @@
             <header className="bg-white border-b px-4 py-3 mb-4">
               <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <h1 className="font-bold text-base">勤務表 希望休・勤務可能日 入力ページ</h1>
-                <form
-                  onSubmit={e => {
-                    e.preventDefault();
-                    if (pinInput.trim() === adminPin) {
-                      setIsAdminUnlocked(true);
-                      setIsStaffOnlyView(false);
-                      setIsStaffPortalMode(false);
-                      setPinError('');
-                    } else {
-                      setPinError('PINが正しくありません');
-                    }
-                  }}
-                  className="flex items-center gap-1.5 text-xs"
-                >
+                <form onSubmit={e => {
+                  e.preventDefault();
+                  if (pinInput.trim() === adminPin) { setIsAdminUnlocked(true); setIsStaffOnlyView(false); setIsStaffPortalMode(false); setPinError(''); }
+                  else setPinError('PINが正しくありません');
+                }} className="flex items-center gap-1.5 text-xs">
                   <input type="password" value={pinInput} onChange={e => setPinInput(e.target.value)} placeholder="管理者PIN" className="w-24 px-2 py-1 border rounded-lg" />
                   <button type="submit" className="px-3 py-1 bg-slate-800 text-white rounded-lg font-bold cursor-pointer">管理者解除</button>
                 </form>
@@ -1063,119 +1199,59 @@
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 text-xs">
-                <button type="button" onClick={() => copyUrl(staffShareUrl, 'スタッフ用URL')} className="px-3 py-1.5 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-lg font-bold cursor-pointer">スタッフ用URLコピー</button>
-                <button type="button" onClick={() => { setIsStaffOnlyView(true); setIsStaffPortalMode(true); setIsAdminUnlocked(false); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg font-bold cursor-pointer">スタッフ公開画面</button>
-                <button type="button" onClick={handleAutoGenerate} className="px-3.5 py-1.5 bg-indigo-600 text-white rounded-lg font-bold cursor-pointer flex items-center gap-1">
-                  <SparklesIcon className="w-3.5 h-3.5" />約束事から自動作成
-                </button>
                 <button type="button" onClick={() => {
-                  const blob = new Blob([JSON.stringify({ year, month, staffList, schedules, requests, monthlyHolidays }, null, 2)], { type: 'application/json' });
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(blob);
-                  a.download = `勤務表_${year}-${month}.json`;
-                  a.click();
-                }} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">保存(JSON)</button>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">読込</button>
-                <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={e => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  const r = new FileReader();
-                  r.onload = ev => {
-                    try {
-                      const d = JSON.parse(ev.target.result);
-                      if (d.staffList) setStaffList(d.staffList);
-                      if (d.schedules) setSchedules(d.schedules);
-                      if (d.requests) setRequests(d.requests);
-                      if (d.monthlyHolidays) setMonthlyHolidays(d.monthlyHolidays);
-                      showToast('読み込みました', 'success');
-                    } catch { showToast('読込失敗', 'error'); }
-                  };
-                  r.readAsText(f);
-                }} />
+                  const base = `${window.location.origin}${window.location.pathname}`;
+                  const params = new URLSearchParams({ view: 'staff' });
+                  if (gasWebhookUrl.trim()) params.set('gas', gasWebhookUrl.trim());
+                  const url = `${base}?${params.toString()}`;
+                  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(url).catch(() => {});
+                  showToast('スタッフ用URLをコピーしました', 'success');
+                }} className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-lg font-bold cursor-pointer">スタッフ用URLコピー</button>
+                <button type="button" onClick={() => { setIsStaffOnlyView(true); setIsStaffPortalMode(true); setIsAdminUnlocked(false); }} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg font-bold cursor-pointer">スタッフ公開画面</button>
+                <button type="button" disabled={isSavingCloud} onClick={() => saveMasterToCloud('シフト', 'schedule')} className="px-3.5 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer">
+                  {isSavingCloud ? '保存中...' : 'シフトを保存する'}
+                </button>
+                <button type="button" disabled={isSyncingSheets} onClick={() => loadLatestData(false)} className="px-3 py-1.5 bg-white border rounded-lg font-bold cursor-pointer">
+                  {isSyncingSheets ? '読込中...' : '最新を再読込'}
+                </button>
                 <button type="button" onClick={() => window.print()} className="px-3 py-1.5 bg-slate-800 text-white rounded-lg font-bold cursor-pointer">印刷</button>
               </div>
             </div>
-
-            {!isStaffPortalMode && (
-              <div className="max-w-[1600px] mx-auto flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t">
-                {LOCATIONS.map(loc => (
-                  <button key={loc.id} type="button" onClick={() => setActiveTab(loc.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === loc.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600'}`}>{loc.name}</button>
-                ))}
-                <button type="button" onClick={() => setActiveTab('requests')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'requests' ? 'bg-pink-700 text-white border-pink-700' : 'bg-pink-50 text-pink-900 border-pink-200'}`}>希望休・勤務可能日集計</button>
-                <button type="button" onClick={() => setActiveTab('rules')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'rules' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-900 border-emerald-200'}`}>スタッフ・約束事設定</button>
-              </div>
-            )}
+            <div className="max-w-[1600px] mx-auto flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t">
+              {LOCATIONS.map(loc => (
+                <button key={loc.id} type="button" onClick={() => setActiveTab(loc.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === loc.id ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600'}`}>{loc.name}</button>
+              ))}
+              <button type="button" onClick={() => setActiveTab('cross')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'cross' ? 'bg-purple-700 text-white border-purple-700' : 'bg-purple-50 text-purple-900 border-purple-200'}`}>個人別横断表（兼務用）</button>
+              <button type="button" onClick={() => setActiveTab('requests')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'requests' ? 'bg-pink-700 text-white border-pink-700' : 'bg-pink-50 text-pink-900 border-pink-200'}`}>希望休・勤務可能日集計</button>
+              <button type="button" onClick={() => setActiveTab('rules')} className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${activeTab === 'rules' ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-emerald-50 text-emerald-900 border-emerald-200'}`}>スタッフ・約束事設定</button>
+            </div>
           </header>
 
           <main className="max-w-[1600px] mx-auto px-4 pt-4 space-y-4">
-            {isStaffPortalMode ? renderStaffPortal() : activeTab === 'rules' ? renderRules() : activeTab === 'requests' ? renderRequestsSummary() : renderGrid(activeTab)}
+            {isStaffPortalMode ? renderStaffPortal() : activeTab === 'rules' ? renderRules() : activeTab === 'cross' ? renderCrossLocation() : activeTab === 'requests' ? renderRequestsSummary() : renderGrid(activeTab)}
+
+            <section className="bg-white rounded-xl border border-slate-200 p-4 space-y-2 no-print">
+              <div className="font-bold text-sm text-slate-800 flex items-center gap-2">
+                {alerts.length === 0 ? <CheckCircleIcon className="w-4 h-4 text-emerald-600" /> : <AlertTriangleIcon className="w-4 h-4 text-amber-600" />}
+                <span>自動チェック結果（{alerts.length}件）</span>
+              </div>
+              {alerts.length > 0 && (
+                <ul className="space-y-1 text-xs max-h-36 overflow-y-auto">
+                  {alerts.map((al, i) => <li key={i} className="px-3 py-1.5 rounded-lg border bg-amber-50 text-amber-800 border-amber-200">{al.msg}</li>)}
+                </ul>
+              )}
+            </section>
 
             <section className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold">GAS WebアプリURL:</span>
-                <input
-                  type="url"
-                  value={gasWebhookUrl}
-                  onChange={e => {
-                    setGasWebhookUrl(e.target.value);
-                    try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, e.target.value); } catch {}
-                  }}
-                  placeholder="https://script.google.com/macros/s/xxxxx/exec"
-                  className="w-72 px-2.5 py-1.5 border rounded-lg"
-                />
-                <button type="button" disabled={isSyncingSheets} onClick={handleImportFromSheets} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50">
-                  {isSyncingSheets ? '読込中...' : 'スプレッドシートから読込'}
-                </button>
+                <input type="url" value={gasWebhookUrl} onChange={e => { setGasWebhookUrl(e.target.value); try { window.localStorage.setItem(GAS_URL_STORAGE_KEY, e.target.value); } catch {} }} placeholder="https://script.google.com/macros/s/xxxxx/exec" className="w-72 px-2.5 py-1.5 border rounded-lg" />
+                <button type="button" onClick={() => loadLatestData(false)} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer">最新データを読込</button>
               </div>
               <div className="flex items-center gap-2">
+                {lastSavedAt && <span className="text-[11px] text-slate-500">最終保存: {new Date(lastSavedAt).toLocaleString('ja-JP')}</span>}
                 <span className="font-bold">管理者PIN:</span>
-                <input
-                  type="text"
-                  value={adminPin}
-                  onChange={e => {
-                    setAdminPin(e.target.value);
-                    try { window.localStorage.setItem(ADMIN_PIN_STORAGE_KEY, e.target.value); } catch {}
-                  }}
-                  className="w-20 px-2 py-1 border rounded-lg font-bold"
-                />
-              </div>
-            </section>
-
-            <section className="bg-white rounded-xl border border-indigo-200 p-4 space-y-3 no-print">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                  <SparklesIcon className="w-4 h-4 text-indigo-600" />
-                  AIシフト相談（{year}年{month}月 無料枠使用率: {tokenUsagePercent}%）
-                </h2>
-                <label className="flex items-center gap-1 text-xs">
-                  <span>上限:</span>
-                  <input type="number" min={10000} step={10000} value={monthlyTokenLimit} onChange={e => setMonthlyTokenLimit(Math.max(10000, parseInt(e.target.value, 10) || DEFAULT_MONTHLY_FREE_TOKENS))} className="w-24 px-2 py-0.5 border rounded text-right font-bold" />
-                </label>
-              </div>
-              <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div className={`h-full ${tokenUsagePercent >= 100 ? 'bg-rose-600' : tokenUsagePercent >= 80 ? 'bg-amber-500' : 'bg-indigo-600'}`} style={{ width: `${tokenUsagePercent}%` }} />
-              </div>
-              {aiMessages.length > 0 && (
-                <div className="max-h-56 overflow-y-auto space-y-2 bg-slate-50 p-3 rounded-xl border text-xs">
-                  {aiMessages.map((m, i) => (
-                    <div key={i} className={`p-2.5 rounded-lg whitespace-pre-wrap ${m.role === 'user' ? 'bg-indigo-600 text-white ml-8' : 'bg-white border mr-4'}`}>{m.text}</div>
-                  ))}
-                </div>
-              )}
-              {aiError && <div className="text-xs font-bold text-rose-600">{aiError}</div>}
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={aiPrompt}
-                  disabled={aiLoading || isTokenLimitReached}
-                  onChange={e => setAiPrompt(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') handleSendAi(); }}
-                  placeholder="例：連勤や夜勤の偏りを減らす調整案を教えて"
-                  className="flex-1 px-3 py-2 border rounded-xl text-xs"
-                />
-                <button type="button" disabled={aiLoading || isTokenLimitReached || !aiPrompt.trim()} onClick={() => handleSendAi()} className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-40">
-                  {aiLoading ? '相談中...' : 'AIに相談'}
-                </button>
+                <input type="text" value={adminPin} onChange={e => { setAdminPin(e.target.value); try { window.localStorage.setItem(ADMIN_PIN_STORAGE_KEY, e.target.value); } catch {} }} className="w-20 px-2 py-1 border rounded-lg font-bold" />
               </div>
             </section>
           </main>
