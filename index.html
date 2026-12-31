@@ -230,7 +230,8 @@
       } catch {
         // 無視
       }
-      return { year: 2026, month: 5 };
+      const now = new Date();
+      return { year: now.getFullYear(), month: now.getMonth() + 1 };
     }
 
     function detectStaffOnlyFromUrl() {
@@ -577,24 +578,56 @@
 
       const renderStaffPortal = () => {
         const activeStaff = staffList.find(s => s.id === selectedPortalStaffId) || null;
-        const choices = ['◎', '△', '夜可', '明可', '早', 'は遅', '遅', '日', '希', '有'];
         const firstDow = calendarDays[0]?.dayOfWeek ?? 0;
         const cells = [
           ...Array.from({ length: firstDow }, (_, i) => ({ type: 'empty', key: `e_${i}` })),
           ...calendarDays.map(d => ({ type: 'day', key: `d_${d.day}`, data: d })),
         ];
 
+        const staffChoices = activeStaff
+          ? isCaregiverLikeRole(activeStaff.role)
+            ? [
+                { code: '◎', label: '◎ 勤務可', sub: '入れる・希望（夜勤・日勤など相談可）', badge: 'bg-lime-100 text-lime-950 border-lime-400' },
+                { code: '△', label: '△ 調整可', sub: '条件付き・時間帯など相談可', badge: 'bg-amber-100 text-amber-950 border-amber-400' },
+                { code: '夜可', label: '夜可 夜勤のみ', sub: '夜勤のみ可（日勤は不可）', badge: 'bg-violet-100 text-violet-950 border-violet-400' },
+                { code: '明可', label: '明可 明けのみ', sub: '当日の夜勤入りは不可', badge: 'bg-sky-100 text-sky-950 border-sky-400' },
+                { code: '希', label: '希 希望休', sub: '休みたい日', badge: 'bg-pink-100 text-pink-900 border-pink-400' },
+                { code: '有', label: '有 希望有給', sub: '有給休暇を使いたい日', badge: 'bg-teal-100 text-teal-950 border-teal-400' },
+                { code: '', label: 'クリア', sub: '未指定に戻す', badge: 'bg-white text-slate-600 border-slate-300' },
+              ]
+            : activeStaff.role === 'part_staff'
+            ? [
+                { code: '◎', label: '◎ 勤務可', sub: '入れる・希望', badge: 'bg-lime-100 text-lime-950 border-lime-400' },
+                { code: '△', label: '△ 調整可', sub: '条件付き・相談可', badge: 'bg-amber-100 text-amber-950 border-amber-400' },
+                { code: '日', label: '日 日勤希望', sub: '日勤・事務を希望', badge: 'bg-emerald-100 text-emerald-950 border-emerald-400' },
+                { code: '希', label: '希 希望休', sub: '休みたい日', badge: 'bg-pink-100 text-pink-900 border-pink-400' },
+                { code: '有', label: '有 希望有給', sub: '有給休暇を使いたい日', badge: 'bg-teal-100 text-teal-950 border-teal-400' },
+                { code: '', label: 'クリア', sub: '未指定に戻す', badge: 'bg-white text-slate-600 border-slate-300' },
+              ]
+            : [
+                { code: '早', label: '早 早番希望', sub: '7:30-15:30', badge: 'bg-sky-100 text-sky-950 border-sky-400' },
+                { code: 'は遅', label: 'は遅 はちみつ遅番', sub: '10:00-19:00', badge: 'bg-amber-200 text-amber-950 border-amber-400' },
+                { code: '遅', label: '遅 巡回遅番希望', sub: '10:00-19:00', badge: 'bg-indigo-100 text-indigo-950 border-indigo-400' },
+                { code: '日', label: '日 日勤希望', sub: '日勤・管理・事務', badge: 'bg-emerald-100 text-emerald-950 border-emerald-400' },
+                { code: '希', label: '希 希望休', sub: '休みたい日', badge: 'bg-pink-100 text-pink-900 border-pink-400' },
+                { code: '有', label: '有 希望有給', sub: '有給休暇を使いたい日', badge: 'bg-teal-100 text-teal-950 border-teal-400' },
+                { code: '', label: 'クリア', sub: '未指定に戻す', badge: 'bg-white text-slate-600 border-slate-300' },
+              ]
+          : [];
+
         const applyPaletteToDay = (day) => {
           if (!activeStaff) {
             showToast('先に自分の名前を選択してください。', 'error');
             return;
           }
+          const allowedCodes = staffChoices.map(c => c.code);
+          const nextCode = allowedCodes.includes(selectedPortalCode) ? selectedPortalCode : (allowedCodes[0] ?? '');
           setSubmittedBanner(false);
           setRequests(prev => {
             const mObj = { ...(prev[monthKey] || {}) };
             const key = `${activeStaff.id}_${day}`;
-            if (mObj[key] === selectedPortalCode) delete mObj[key];
-            else mObj[key] = selectedPortalCode;
+            if (!nextCode || mObj[key] === nextCode) delete mObj[key];
+            else mObj[key] = nextCode;
             return { ...prev, [monthKey]: mObj };
           });
         };
@@ -641,20 +674,23 @@
               ) : (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-2">② 希望内容パレット</label>
-                    <div className="flex flex-wrap gap-2">
-                      {choices.map(code => (
+                    <label className="block text-sm font-bold text-slate-700 mb-2.5">
+                      ② 入力する内容（{ROLE_LABELS[activeStaff.role]}向け・タップして選択してから日付を押してください）
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {staffChoices.map(ch => (
                         <button
-                          key={code}
+                          key={ch.code || 'clear'}
                           type="button"
-                          onClick={() => setSelectedPortalCode(code)}
-                          className={`px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
-                            selectedPortalCode === code
-                              ? 'bg-slate-900 text-white border-slate-900 ring-2 ring-indigo-400'
-                              : SHIFT_META[code]?.badge || 'bg-white'
+                          onClick={() => setSelectedPortalCode(ch.code)}
+                          className={`min-h-[84px] p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between ${ch.badge} ${
+                            selectedPortalCode === ch.code
+                              ? 'ring-2 ring-indigo-600 ring-offset-2 shadow-sm'
+                              : 'opacity-90 hover:opacity-100'
                           }`}
                         >
-                          {code}
+                          <div className="font-extrabold text-base leading-snug">{ch.label}</div>
+                          <div className="text-xs opacity-85 mt-1 leading-snug">{ch.sub}</div>
                         </button>
                       ))}
                     </div>
